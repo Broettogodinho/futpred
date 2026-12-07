@@ -361,7 +361,7 @@ def page_ask():
                          text="jogos", labels={"aproveitamento_pct": "Aproveitamento %", "estilo": ""},
                          color_discrete_sequence=[ACCENT])
             fig.update_traces(texttemplate="%{text} j", textposition="outside")
-            fig.update_yaxes(matches=None)
+            fig.update_yaxes(matches=None, categoryorder="total ascending")  # melhor no topo
             fig.for_each_annotation(lambda a: a.update(text=a.text.split("=")[-1]))
             fig.update_layout(height=140 * df.dimensao.nunique() + 120, xaxis_range=[0, 110],
                               margin=dict(l=10, r=10, t=30, b=10))
