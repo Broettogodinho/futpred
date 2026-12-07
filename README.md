@@ -7,10 +7,39 @@ Projeto pessoal. Python local + DuckDB. Piloto: **Brasileirão Série A 2016–2
 ```bash
 python -m venv .venv && source .venv/bin/activate      # Windows: .venv\Scripts\activate
 pip install -e ".[dev]"
-pytest -q                                              # 17 testes, sem internet
+pytest -q                                              # 27 testes, sem internet
 ```
 
-## Site
+## Dois sites: privado e público
+
+| | Site privado (`app/streamlit_app.py`) | Site público (`app/public_app.py`) |
+|---|---|---|
+| Lê | base completa `data/futpred.duckdb` | **só** o export `data/publico.duckdb` |
+| Mostra | tudo, inclusive dado bruto | apenas análise derivada |
+| Uso | pesquisa no seu PC | portfólio |
+
+### Governança: o que é público
+
+`python -m futpred.export` gera `data/publico.duckdb` só com análises: classificação e campeões,
+perfil tático em percentis, curva de pontos, perfil de técnico, respostas às perguntas
+(aproveitamento por estilo), percentis de atleta por 90 min (mínimo de 450 min, por posição) e
+previsões do modelo. **Não entram:** estatísticas jogo a jogo, contagens por atleta, escalações,
+transferências, valor de mercado, respostas cruas da fonte.
+
+O teste `tests/test_public.py` falha se qualquer coluna de dado bruto aparecer no export, ou se o
+site público tentar ler a base privada.
+
+```bash
+python -m futpred.export                                   # base real -> data/publico.duckdb
+streamlit run app/public_app.py
+
+# com a base demo
+python -m futpred.demo
+python -m futpred.export --src data/demo.duckdb --out data/publico_demo.duckdb
+FUTPRED_PUBLIC_DB=data/publico_demo.duckdb streamlit run app/public_app.py
+```
+
+### Site privado
 
 ```bash
 python -m futpred.demo                                          # base fictícia (4 s)
@@ -128,6 +157,8 @@ Escrevi o coletor a partir do formato conhecido da API do Sofascore, mas ela nã
 2. Transfermarkt (Kaggle `davidcariboo/player-scores` + scraping) para valor, empresário, lesões, títulos históricos.
 3. Estilo do adversário como feature do modelo.
 4. Página de previsões no site.
+5. Publicar o site público: repositório público só com `app/public_app.py`, `app/public_views.py`
+   e o `publico.duckdb`, hospedado no Streamlit Community Cloud; atualização diária via GitHub Actions.
 5. Expandir ligas (Série B, Libertadores, Estaduais...) — basta `enabled`/`ingest`.
 
 > Uso pessoal: a API do Sofascore não é oficial e os termos de uso dela não permitem coleta automatizada. Se o site ficar público, troque a fonte por uma API licenciada (API-Football, Sportmonks, Opta).
