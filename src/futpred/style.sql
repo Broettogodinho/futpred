@@ -130,6 +130,8 @@ FROM last l LEFT JOIN silver.player p USING (player_id)
 WHERE rn = 1;
 
 -- Conquistas derivadas dos jogos
+--   format = 'league'           -> 1º colocado em pontos
+--   demais (league_playoff, state, cup, continental) -> vencedor da(s) partida(s) "Final"
 CREATE OR REPLACE VIEW gold.titles AS
 WITH league AS (           -- pontos corridos: 1º colocado
     SELECT t.competition_key, t.season_label, t.team_id,
@@ -148,7 +150,8 @@ WITH league AS (           -- pontos corridos: 1º colocado
            max_by(CASE WHEN (m.winner_code = 1 AND t.is_home) OR (m.winner_code = 2 AND NOT t.is_home)
                        THEN 1 ELSE 0 END, m.kickoff_utc) AS venceu_ultimo_jogo
     FROM silver.match m JOIN gold.team_match t USING (match_id)
-    WHERE m.is_knockout AND lower(m.round_label) = 'final'
+    JOIN silver.competition c ON c.competition_key = m.competition_key
+    WHERE m.is_knockout AND lower(m.round_label) = 'final' AND c.format <> 'league'
     GROUP BY ALL
 ), finals_rank AS (
     SELECT *, row_number() OVER (PARTITION BY competition_key, season_label

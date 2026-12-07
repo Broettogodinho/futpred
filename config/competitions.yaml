@@ -1,8 +1,8 @@
 # Competições do projeto.
-# sofascore_ut_id = "unique tournament id" do Sofascore.
-#   - IDs marcados "conferir" ou null: rode
-#       python -m futpred.pipeline discover "nome da liga"
-#     e copie o id certo para cá.
+# sofascore_ut_id = "unique tournament id" do Sofascore (número no fim da URL do torneio).
+#   IDs conferidos nas páginas do Sofascore em 07/12/2026 (KAN-41).
+#   Para achar outro: python -m futpred.pipeline discover "nome da liga"
+# format: league | league_playoff (fase de liga + mata-mata decide o título) | state | cup | continental
 # enabled: true  -> entra no `ingest-all`
 
 first_season: 2016
@@ -20,43 +20,47 @@ competitions:
 
   # ------------------------------------------------------------ Brasil
   - {key: BRA_B,   name: Brasileirão Série B, country: BRA, tier: 2, format: league, sofascore_ut_id: 390,  enabled: false}
-  - {key: BRA_SP,  name: Paulistão,           country: BRA, tier: 1, format: state,  sofascore_ut_id: 372,  enabled: false}  # conferir
-  - {key: BRA_RJ,  name: Carioca,             country: BRA, tier: 1, format: state,  sofascore_ut_id: 92,   enabled: false}  # conferir
-  - {key: BRA_MG,  name: Mineiro,             country: BRA, tier: 1, format: state,  sofascore_ut_id: null, enabled: false}
-  - {key: BRA_RS,  name: Gaúcho,              country: BRA, tier: 1, format: state,  sofascore_ut_id: null, enabled: false}
-  - {key: BRA_PR,  name: Paranaense,          country: BRA, tier: 1, format: state,  sofascore_ut_id: null, enabled: false}
-  - {key: BRA_BA,  name: Baiano,              country: BRA, tier: 1, format: state,  sofascore_ut_id: null, enabled: false}
-  - {key: BRA_CE,  name: Cearense,            country: BRA, tier: 1, format: state,  sofascore_ut_id: null, enabled: false}
-  - {key: BRA_PE,  name: Pernambucano,        country: BRA, tier: 1, format: state,  sofascore_ut_id: null, enabled: false}
+  - {key: BRA_SP,  name: Paulistão,           country: BRA, tier: 1, format: state,  sofascore_ut_id: 372,  enabled: false}
+  - {key: BRA_RJ,  name: Carioca,             country: BRA, tier: 1, format: state,  sofascore_ut_id: 92,   enabled: false}
+  - {key: BRA_MG,  name: Mineiro,             country: BRA, tier: 1, format: state,  sofascore_ut_id: 379, enabled: false}
+  - {key: BRA_RS,  name: Gaúcho,              country: BRA, tier: 1, format: state,  sofascore_ut_id: 377, enabled: false}
+  - {key: BRA_PR,  name: Paranaense,          country: BRA, tier: 1, format: state,  sofascore_ut_id: 382, enabled: false}
+  - {key: BRA_BA,  name: Baiano,              country: BRA, tier: 1, format: state,  sofascore_ut_id: 374, enabled: false}
+  - {key: BRA_CE,  name: Cearense,            country: BRA, tier: 1, format: state,  sofascore_ut_id: 378, enabled: false}
+  - {key: BRA_PE,  name: Pernambucano,        country: BRA, tier: 1, format: state,  sofascore_ut_id: 380, enabled: false}
 
   # ------------------------------------------------------------ Américas
   - {key: ARG_A, name: Liga Profesional (ARG), country: ARG, tier: 1, format: league, sofascore_ut_id: 155,  footballdata_new_league: ARG, enabled: false}
-  - {key: COL_A, name: Primera A (COL),        country: COL, tier: 1, format: league, sofascore_ut_id: null, enabled: false}
-  - {key: URU_A, name: Primera División (URU), country: URU, tier: 1, format: league, sofascore_ut_id: null, enabled: false}
-  - {key: ECU_A, name: LigaPro (ECU),          country: ECU, tier: 1, format: league, sofascore_ut_id: null, enabled: false}
-  - {key: CHI_A, name: Primera División (CHI), country: CHI, tier: 1, format: league, sofascore_ut_id: null, enabled: false}
+  # Colômbia tem 2 torneios por ano (Apertura e Finalización), cada um com mata-mata
+  - {key: COL_A,  name: Primera A Apertura (COL),     country: COL, tier: 1, format: league_playoff, sofascore_ut_id: 11539, enabled: false}
+  - {key: COL_A2, name: Primera A Finalización (COL), country: COL, tier: 1, format: league_playoff, sofascore_ut_id: 11536, enabled: false}
+  - {key: URU_A, name: Primera División (URU), country: URU, tier: 1, format: league_playoff, sofascore_ut_id: 278, enabled: false}
+  - {key: ECU_A, name: LigaPro (ECU),          country: ECU, tier: 1, format: league_playoff, sofascore_ut_id: 240, enabled: false}
+  # Chile: 11653 = Liga de Primera atual. Em 2016–17 o torneio era dividido (Apertura 11655, Clausura 11654):
+  # confira as temporadas antigas com `discover` antes da carga completa.
+  - {key: CHI_A, name: Liga de Primera (CHI),  country: CHI, tier: 1, format: league, sofascore_ut_id: 11653, enabled: false}
   - {key: USA_A, name: MLS,                    country: USA, tier: 1, format: league, sofascore_ut_id: 242,  footballdata_new_league: USA, enabled: false}
 
   # ------------------------------------------------------------ Europa
   - {key: ENG_A, name: Premier League,   country: ENG, tier: 1, format: league, sofascore_ut_id: 17,  enabled: false}
   - {key: ENG_B, name: Championship,     country: ENG, tier: 2, format: league, sofascore_ut_id: 18,  enabled: false}
   - {key: ESP_A, name: LaLiga,           country: ESP, tier: 1, format: league, sofascore_ut_id: 8,   enabled: false}
-  - {key: ESP_B, name: LaLiga 2,         country: ESP, tier: 2, format: league, sofascore_ut_id: 54,  enabled: false}  # conferir
+  - {key: ESP_B, name: LaLiga 2,         country: ESP, tier: 2, format: league, sofascore_ut_id: 54,  enabled: false}
   - {key: ITA_A, name: Serie A,          country: ITA, tier: 1, format: league, sofascore_ut_id: 23,  enabled: false}
-  - {key: ITA_B, name: Serie B (ITA),    country: ITA, tier: 2, format: league, sofascore_ut_id: 53,  enabled: false}  # conferir
+  - {key: ITA_B, name: Serie B (ITA),    country: ITA, tier: 2, format: league, sofascore_ut_id: 53,  enabled: false}
   - {key: GER_A, name: Bundesliga,       country: GER, tier: 1, format: league, sofascore_ut_id: 35,  enabled: false}
-  - {key: GER_B, name: 2. Bundesliga,    country: GER, tier: 2, format: league, sofascore_ut_id: 44,  enabled: false}  # conferir
+  - {key: GER_B, name: 2. Bundesliga,    country: GER, tier: 2, format: league, sofascore_ut_id: 44,  enabled: false}
   - {key: FRA_A, name: Ligue 1,          country: FRA, tier: 1, format: league, sofascore_ut_id: 34,  enabled: false}
-  - {key: FRA_B, name: Ligue 2,          country: FRA, tier: 2, format: league, sofascore_ut_id: 182, enabled: false}  # conferir
+  - {key: FRA_B, name: Ligue 2,          country: FRA, tier: 2, format: league, sofascore_ut_id: 182, enabled: false}
   - {key: POR_A, name: Liga Portugal,    country: POR, tier: 1, format: league, sofascore_ut_id: 238, enabled: false}
   - {key: NED_A, name: Eredivisie,       country: NED, tier: 1, format: league, sofascore_ut_id: 37,  enabled: false}
-  - {key: BEL_A, name: Pro League (BEL), country: BEL, tier: 1, format: league, sofascore_ut_id: 38,  enabled: false}  # conferir
-  - {key: RUS_A, name: Premier Liga (RUS), country: RUS, tier: 1, format: league, sofascore_ut_id: 203, enabled: false}  # conferir
+  - {key: BEL_A, name: Pro League (BEL), country: BEL, tier: 1, format: league, sofascore_ut_id: 38,  enabled: false}
+  - {key: RUS_A, name: Premier Liga (RUS), country: RUS, tier: 1, format: league, sofascore_ut_id: 203, enabled: false}
 
   # ------------------------------------------------------------ Oriente Médio
   - {key: KSA_A, name: Saudi Pro League, country: KSA, tier: 1, format: league, sofascore_ut_id: 955,  enabled: false}
-  - {key: QAT_A, name: Qatar Stars League, country: QAT, tier: 1, format: league, sofascore_ut_id: null, enabled: false}
-  - {key: UAE_A, name: UAE Pro League,   country: UAE, tier: 1, format: league, sofascore_ut_id: null, enabled: false}
+  - {key: QAT_A, name: Qatar Stars League, country: QAT, tier: 1, format: league, sofascore_ut_id: 825, enabled: false}
+  - {key: UAE_A, name: UAE Pro League,   country: UAE, tier: 1, format: league, sofascore_ut_id: 971, enabled: false}
 
   # ------------------------------------------------------------ Continentais
   - {key: UCL,  name: Champions League,     country: EUR, tier: 1, format: continental, sofascore_ut_id: 7,     enabled: false}
@@ -64,4 +68,4 @@ competitions:
   - {key: UECL, name: Conference League,    country: EUR, tier: 3, format: continental, sofascore_ut_id: 17015, enabled: false}
   - {key: LIB,  name: Libertadores,         country: SAM, tier: 1, format: continental, sofascore_ut_id: 384,   enabled: false}
   - {key: SUD,  name: Sul-Americana,        country: SAM, tier: 2, format: continental, sofascore_ut_id: 480,   enabled: false}
-  - {key: ACL,  name: Champions Asiática,   country: ASI, tier: 1, format: continental, sofascore_ut_id: null,  enabled: false}
+  - {key: ACL,  name: Champions Asiática,   country: ASI, tier: 1, format: continental, sofascore_ut_id: 463,  enabled: false}

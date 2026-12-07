@@ -106,3 +106,26 @@ def test_closed_teams_detected_and_questions(con):
 
     tit = analysis.titulos(con)
     assert len(tit) == 2 and tit.criterio.eq("liga").all()
+
+
+def test_titles_league_playoff_uses_final(con):
+    """Liga com mata-mata: campeão é quem vence a final, não o 1º em pontos."""
+    con.execute("INSERT INTO silver.competition VALUES ('COL','Col',NULL,1,'league_playoff',NULL)")
+    games = [  # (id, casa, fora, gc, gf, mata-mata, rodada, winner)
+        (1, 1, 2, 3, 0, False, "1", 1), (2, 2, 1, 0, 2, False, "2", 2),  # time 1 lidera em pontos
+        (3, 2, 1, 1, 1, True, "Final", 1),                               # final ida: empate
+        (4, 1, 2, 0, 1, True, "Final", 2),                               # 2º jogo: time 2 vence
+    ]
+    for gid, h, a, hg, ag, ko, rnd, w in games:
+        ev = {"id": 500 + gid, "startTimestamp": 1700000000 + gid * 86400,
+              "status": {"type": "finished"}, "homeTeam": {"id": h, "name": f"T{h}"},
+              "awayTeam": {"id": a, "name": f"T{a}"}, "winnerCode": w,
+              "roundInfo": {"name": rnd, **({"cupRoundType": 1} if ko else {})},
+              "homeScore": {"current": hg}, "awayScore": {"current": ag}}
+        db.upsert(con, "silver.team", P.parse_teams(ev))
+        db.upsert(con, "silver.match", [P.parse_event(ev, "COL", "2025", "league_playoff")])
+        db.upsert(con, "silver.team_match_stats", [
+            {"match_id": f"sofa:{500 + gid}", "team_id": f"sofa:{t}", "is_home": t == h, "period": "ALL"}
+            for t in (h, a)])
+    tit = con.execute("SELECT team_id, criterio FROM gold.titles WHERE competition_key='COL'").fetchall()
+    assert tit == [("sofa:2", "final")]

@@ -7,7 +7,7 @@ Projeto pessoal. Python local + DuckDB. Piloto: **Brasileirão Série A 2016–2
 ```bash
 python -m venv .venv && source .venv/bin/activate      # Windows: .venv\Scripts\activate
 pip install -e ".[dev]"
-pytest -q                                              # 16 testes, sem internet
+pytest -q                                              # 17 testes, sem internet
 ```
 
 ## Site
