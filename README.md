@@ -7,8 +7,19 @@ Projeto pessoal. Python local + DuckDB. Piloto: **Brasileirão Série A 2016–2
 ```bash
 python -m venv .venv && source .venv/bin/activate      # Windows: .venv\Scripts\activate
 pip install -e ".[dev]"
-pytest -q                                              # 10 testes, sem internet
+pytest -q                                              # 16 testes, sem internet
 ```
+
+## Site
+
+```bash
+python -m futpred.demo                                          # base fictícia (4 s)
+FUTPRED_DB=data/demo.duckdb streamlit run app/streamlit_app.py  # Windows: set FUTPRED_DB=data\demo.duckdb
+streamlit run app/streamlit_app.py                              # base real (data/futpred.duckdb)
+```
+
+Páginas: **Visão geral** (classificação, completude, campeões) · **Time** (indicadores, perfil tático com radar, pontos acumulados, elenco, emprestados) · **Atleta** (dados pessoais, temporadas, jogos perdidos, transferências) · **Técnico** (perfil entre clubes) · **Pergunte aos dados** (vs. estilo do adversário, estilos que funcionam, reação ao placar).
+Feche a coleta antes de abrir o site: o DuckDB não deixa ler enquanto outro processo escreve.
 
 ## Uso (ordem do piloto)
 
@@ -29,6 +40,7 @@ python -m futpred.pipeline model BRA_A --test-seasons 2
 # 4. perguntas
 python -m futpred.pipeline pergunta vs-estilo --time Corinthians --mando casa --competicao BRA_A
 python -m futpred.pipeline pergunta estilos-que-funcionam --time Corinthians --mando fora --competicao BRA_A
+#   (estilo do 1º tempo por padrão; --periodo jogo para o jogo todo)
 python -m futpred.pipeline pergunta perfil-time --time Corinthians
 python -m futpred.pipeline pergunta perfil-tecnico --tecnico "Dorival"
 python -m futpred.pipeline pergunta emprestados --time Corinthians
@@ -70,7 +82,7 @@ Mesmo modelo para **time no jogo**, **time na temporada** e **técnico** (média
 
 Limiares estão em `src/futpred/style.sql` — ajuste à vontade.
 
-**Cuidado ao interpretar `estilos-que-funcionam`:** o placar muda o estilo (quem sai na frente recua e cede posse), então é associação, não causa. Melhoria planejada: classificar pelo 1º tempo.
+**Viés de placar:** quem sai na frente recua e cede posse, então o estilo do jogo todo é contaminado pelo resultado. Por isso `estilos-que-funcionam` usa o estilo do **1º tempo** por padrão, e `estilo_por_placar` mostra como o time muda no 2º tempo conforme o placar do intervalo. Ainda é associação, não causa.
 
 ## De onde vem cada campo pedido
 
@@ -114,8 +126,8 @@ Escrevi o coletor a partir do formato conhecido da API do Sofascore, mas ela nã
 
 1. Rodar o piloto e ajustar os pontos acima.
 2. Transfermarkt (Kaggle `davidcariboo/player-scores` + scraping) para valor, empresário, lesões, títulos históricos.
-3. Estilo pelo 1º tempo (remove viés de placar) e estilo do adversário como feature do modelo.
-4. Site (Streamlit lendo o DuckDB) com páginas de atleta, time, técnico e "pergunte aos dados".
+3. Estilo do adversário como feature do modelo.
+4. Página de previsões no site.
 5. Expandir ligas (Série B, Libertadores, Estaduais...) — basta `enabled`/`ingest`.
 
 > Uso pessoal: a API do Sofascore não é oficial e os termos de uso dela não permitem coleta automatizada. Se o site ficar público, troque a fonte por uma API licenciada (API-Football, Sportmonks, Opta).
