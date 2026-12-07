@@ -1,6 +1,7 @@
 # Backlog futpred
 
-Espelho do Jira (soccer-analysis.atlassian.net, projeto FUT). O Jira é a fonte da verdade; este arquivo é o plano inicial.
+Espelho do Jira: https://soccer-analysis.atlassian.net (projeto KAN, épicos KAN-1 a KAN-8, tarefas KAN-9 a KAN-50).
+O Jira é a fonte da verdade; este arquivo é o plano inicial.
 
 ## Épico 1 — Piloto Brasileirão A (primeira carga)
 - [ ] Instalar ambiente (venv, `pip install -e ".[dev]"`, `pytest`) no PC de casa
