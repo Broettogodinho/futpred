@@ -1,0 +1,29 @@
+[project]
+name = "futpred"
+version = "0.1.0"
+description = "Base de dados de futebol + modelo de previsão de jogos"
+requires-python = ">=3.10"
+dependencies = [
+    "duckdb>=1.0",
+    "pandas>=2.0",
+    "numpy",
+    "scikit-learn>=1.3",
+    "pyyaml",
+    "curl_cffi>=0.7",
+]
+
+[project.optional-dependencies]
+dev = ["pytest"]
+
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+futpred = ["*.sql"]
+
+[tool.pytest.ini_options]
+pythonpath = ["src"]

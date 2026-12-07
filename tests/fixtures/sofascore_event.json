@@ -1,0 +1,327 @@
+{
+ "event": {
+  "id": 900001,
+  "startTimestamp": 1714248000,
+  "status": {
+   "type": "finished"
+  },
+  "roundInfo": {
+   "round": 3
+  },
+  "homeTeam": {
+   "id": 1963,
+   "name": "Palmeiras",
+   "country": {
+    "alpha3": "BRA"
+   }
+  },
+  "awayTeam": {
+   "id": 1981,
+   "name": "Flamengo",
+   "country": {
+    "alpha3": "BRA"
+   }
+  },
+  "homeScore": {
+   "current": 2,
+   "period1": 1,
+   "normaltime": 2
+  },
+  "awayScore": {
+   "current": 1,
+   "period1": 0,
+   "normaltime": 1
+  },
+  "winnerCode": 1
+ },
+ "statistics": {
+  "statistics": [
+   {
+    "period": "ALL",
+    "groups": [
+     {
+      "groupName": "Match overview",
+      "statisticsItems": [
+       {
+        "name": "Ball possession",
+        "key": "ballPossession",
+        "home": "55%",
+        "away": "45%",
+        "homeValue": 55,
+        "awayValue": 45
+       },
+       {
+        "name": "Expected goals",
+        "key": "expectedGoals",
+        "home": "1.84",
+        "away": "0.92",
+        "homeValue": 1.84,
+        "awayValue": 0.92
+       },
+       {
+        "name": "Big chances",
+        "key": "bigChanceCreated",
+        "home": "3",
+        "away": "1",
+        "homeValue": 3,
+        "awayValue": 1
+       },
+       {
+        "name": "Total shots",
+        "key": "totalShotsOnGoal",
+        "home": "15",
+        "away": "8",
+        "homeValue": 15,
+        "awayValue": 8
+       },
+       {
+        "name": "Corner kicks",
+        "key": "cornerKicks",
+        "home": "6",
+        "away": "3",
+        "homeValue": 6,
+        "awayValue": 3
+       },
+       {
+        "name": "Fouls",
+        "key": "fouls",
+        "home": "12",
+        "away": "16",
+        "homeValue": 12,
+        "awayValue": 16
+       }
+      ]
+     },
+     {
+      "groupName": "Shots",
+      "statisticsItems": [
+       {
+        "name": "Shots on target",
+        "key": "shotsOnGoal",
+        "home": "6",
+        "away": "3",
+        "homeValue": 6,
+        "awayValue": 3
+       }
+      ]
+     },
+     {
+      "groupName": "Passes",
+      "statisticsItems": [
+       {
+        "name": "Passes",
+        "key": "passes",
+        "home": "480",
+        "away": "390",
+        "homeValue": 480,
+        "awayValue": 390
+       },
+       {
+        "name": "Long balls",
+        "key": "accurateLongBalls",
+        "home": "20/45 (44%)",
+        "away": "15/40 (38%)",
+        "homeValue": 20,
+        "awayValue": 15,
+        "homeTotal": 45,
+        "awayTotal": 40
+       }
+      ]
+     },
+     {
+      "groupName": "Defending",
+      "statisticsItems": [
+       {
+        "name": "Offsides",
+        "key": "offsides",
+        "home": "2",
+        "away": "4",
+        "homeValue": 2,
+        "awayValue": 4
+       },
+       {
+        "name": "Interceptions",
+        "key": "interceptionWon",
+        "home": "9",
+        "away": "11",
+        "homeValue": 9,
+        "awayValue": 11
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "period": "1ST",
+    "groups": []
+   }
+  ]
+ },
+ "incidents": {
+  "incidents": [
+   {
+    "incidentType": "goal",
+    "incidentClass": "penalty",
+    "isHome": true,
+    "player": {
+     "id": 10
+    }
+   },
+   {
+    "incidentType": "inGamePenalty",
+    "incidentClass": "missed",
+    "isHome": false,
+    "player": {
+     "id": 20
+    }
+   },
+   {
+    "incidentType": "card",
+    "incidentClass": "yellow",
+    "isHome": false,
+    "player": {
+     "id": 20
+    }
+   },
+   {
+    "incidentType": "card",
+    "incidentClass": "yellowRed",
+    "isHome": false,
+    "player": {
+     "id": 20
+    }
+   }
+  ]
+ },
+ "lineups": {
+  "confirmed": true,
+  "home": {
+   "players": [
+    {
+     "player": {
+      "id": 10,
+      "name": "Atacante Casa",
+      "position": "F",
+      "height": 182,
+      "dateOfBirthTimestamp": 820454400
+     },
+     "position": "F",
+     "substitute": false,
+     "statistics": {
+      "minutesPlayed": 90,
+      "totalPass": 30,
+      "accuratePass": 24,
+      "keyPass": 3,
+      "goals": 2,
+      "onTargetScoringAttempt": 4,
+      "shotOffTarget": 1,
+      "wonContest": 2,
+      "totalContest": 5,
+      "rating": 8.4
+     }
+    },
+    {
+     "player": {
+      "id": 11,
+      "name": "Reserva Casa",
+      "position": "M"
+     },
+     "position": "M",
+     "substitute": true,
+     "statistics": {}
+    }
+   ],
+   "missingPlayers": [
+    {
+     "player": {
+      "id": 12,
+      "name": "Lesionado Casa",
+      "position": "D"
+     },
+     "type": "missing",
+     "reason": 1
+    }
+   ],
+   "formation": "4-3-3"
+  },
+  "away": {
+   "players": [
+    {
+     "player": {
+      "id": 20,
+      "name": "Meia Fora",
+      "position": "M"
+     },
+     "position": "M",
+     "substitute": false,
+     "statistics": {
+      "minutesPlayed": 70,
+      "totalPass": 50,
+      "accuratePass": 44,
+      "goalAssist": 1,
+      "totalTackle": 3,
+      "interceptionWon": 2,
+      "fouls": 3,
+      "wasFouled": 1,
+      "errorLeadToAShot": 1,
+      "rating": 6.1
+     }
+    }
+   ],
+   "missingPlayers": [
+    {
+     "player": {
+      "id": 21,
+      "name": "Suspenso Fora",
+      "position": "D"
+     },
+     "type": "missing",
+     "reason": 3
+    }
+   ],
+   "formation": "4-2-3-1"
+  }
+ },
+ "managers": {
+  "homeManager": {
+   "id": 794,
+   "name": "Técnico Casa"
+  },
+  "awayManager": {
+   "id": 795,
+   "name": "Técnico Fora"
+  }
+ },
+ "transfers": {
+  "transferHistory": [
+   {
+    "transferFrom": {
+     "id": 1963,
+     "name": "Palmeiras"
+    },
+    "transferTo": {
+     "id": 1981,
+     "name": "Flamengo"
+    },
+    "type": 1,
+    "transferDateTimestamp": 1704067200
+   },
+   {
+    "transferFrom": {
+     "id": 5,
+     "name": "Base"
+    },
+    "transferTo": {
+     "id": 1963,
+     "name": "Palmeiras"
+    },
+    "type": 3,
+    "transferDateTimestamp": 1577836800,
+    "transferFeeRaw": {
+     "value": 1000000,
+     "currency": "EUR"
+    }
+   }
+  ]
+ }
+}
