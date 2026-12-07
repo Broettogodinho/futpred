@@ -38,6 +38,13 @@ def test_parse_team_stats():
     assert home["tackles"] is None  # ausente no JSON -> NULL, não 0
 
 
+def test_parse_team_stats_by_period():
+    first = P.parse_team_stats(FIX["event"], FIX["statistics"], FIX["incidents"], "1ST")
+    assert first[0]["period"] == "1ST" and first[0]["possession_pct"] == 60
+    assert "penalties_scored" not in first[0]          # pênalti só no jogo todo
+    assert P.parse_team_stats(FIX["event"], FIX["statistics"], None, "2ND") == []
+
+
 def test_parse_lineups_cards_and_absences():
     players, stats, absences = P.parse_lineups(FIX["event"], FIX["lineups"], FIX["incidents"])
     by = {s["player_id"]: s for s in stats}
@@ -51,6 +58,8 @@ def test_parse_lineups_cards_and_absences():
 
 def test_ingest_and_gold_views(con):
     ingest_event(con, FakeClient(), FIX["event"], COMP, "2024")
+    periods = con.execute("SELECT DISTINCT period FROM silver.team_match_stats ORDER BY 1").fetchall()
+    assert periods == [("1ST",), ("ALL",)]
     ts = con.execute("SELECT * FROM gold.team_season WHERE team_id='sofa:1963'").df().iloc[0]
     assert ts.gols_marcados == 2 and ts.gols_sofridos == 1
     assert ts.chutes_concedidos == 8 and ts.escanteios_contra == 3

@@ -42,6 +42,8 @@ def _styled_league(con, seed=1):
                           "awayTeam": {"id": a, "name": teams[a][0]},
                           "homeScore": {"current": int(rng.poisson(1.4 + teams[h][1]))},
                           "awayScore": {"current": int(rng.poisson(1.0 + teams[a][1]))}}
+                    ev["homeScore"]["period1"] = int(rng.binomial(ev["homeScore"]["current"], 0.45))
+                    ev["awayScore"]["period1"] = int(rng.binomial(ev["awayScore"]["current"], 0.45))
                     db.upsert(con, "silver.team", P.parse_teams(ev))
                     row = P.parse_event(ev, "LIGA", season)
                     row["home_manager_id"] = f"sofa:{900 + h}"; row["away_manager_id"] = f"sofa:{900 + a}"
@@ -54,14 +56,22 @@ def _styled_league(con, seed=1):
                         poss = rng.normal(38 if closed else 55, 4)
                         passes = int(poss * 9)
                         stats.append({"match_id": f"sofa:{k}", "team_id": f"sofa:{tid_}",
-                                      "is_home": home, "possession_pct": poss, "passes": passes,
+                                      "is_home": home, "period": "ALL",
+                                      "possession_pct": poss, "passes": passes,
                                       "long_balls": int(passes * (0.18 if closed else 0.08)),
                                       "crosses": int(rng.poisson(12 if closed else 18)),
                                       "tackles": int(rng.poisson(10 if closed else 18)),
                                       "interceptions": int(rng.poisson(6 if closed else 10)),
                                       "fouls": int(rng.poisson(12)), "shots": int(rng.poisson(12)),
                                       "expected_goals": float(rng.gamma(2, 0.6))})
-                    db.upsert(con, "silver.team_match_stats", stats)
+                    halves = []
+                    for per in ("1ST", "2ND"):
+                        for r in stats:
+                            hr = {k: (v // 2 if isinstance(v, int) and not isinstance(v, bool) else v)
+                                  for k, v in r.items()}
+                            hr["period"] = per
+                            halves.append(hr)
+                    db.upsert(con, "silver.team_match_stats", stats + halves)
     for t, (n, *_ ) in teams.items():
         con.execute("INSERT OR IGNORE INTO silver.manager (manager_id, name) VALUES (?, ?)",
                     [f"sofa:{900 + t}", f"Técnico {n}"])
@@ -80,9 +90,16 @@ def test_closed_teams_detected_and_questions(con):
     assert len(df) == 1 and df.iloc[0].jogos == 2 * 2 * 1 * 2  # 2 adv x 2 turnos x 2 temporadas
     print(analysis.vs_estilo(con, "Alvinegro", mando="casa").to_string(index=False))
 
-    est = analysis.estilos_que_funcionam(con, "Alvinegro", mando="fora")
+    est = analysis.estilos_que_funcionam(con, "Alvinegro", mando="fora")          # 1º tempo
+    est_jogo = analysis.estilos_que_funcionam(con, "Alvinegro", mando="fora", periodo="jogo")
     assert {"Formação", "Construção", "Defesa", "Largura"} <= set(est.dimensao)
+    # cada dimensão soma o total de jogos fora (sem contar o mesmo jogo 3x por período)
+    defesa = est_jogo[est_jogo.dimensao == "Defesa"].jogos.sum()
+    assert defesa <= 20
     print(est.to_string(index=False))
+    placar = analysis.estilo_por_placar(con, "Alvinegro")
+    assert set(placar.placar_intervalo) <= {"Vencendo", "Empatando", "Perdendo"}
+    assert placar.jogos.sum() == 40
 
     coach = analysis.perfil_tecnico(con, "Retranca").iloc[0]
     assert coach.formacao_mais_usada == "5-4-1" and coach.defesa_tipica == "Bloco baixo"

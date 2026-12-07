@@ -150,11 +150,14 @@ TEAM_STAT_MAP = {
 }
 
 
-def _stat_items(stats_json: dict | None) -> list[dict]:
+PERIODS = ("ALL", "1ST", "2ND")
+
+
+def _stat_items(stats_json: dict | None, period: str = "ALL") -> list[dict]:
     if not stats_json:
         return []
     for block in stats_json.get("statistics", []):
-        if block.get("period") == "ALL":
+        if block.get("period") == period:
             return [it for g in block.get("groups", []) for it in g.get("statisticsItems", [])]
     return []
 
@@ -172,15 +175,19 @@ def _num(v):
 
 
 def parse_team_stats(ev: dict, stats_json: dict | None,
-                     incidents_json: dict | None = None) -> list[dict]:
-    items = _stat_items(stats_json)
+                     incidents_json: dict | None = None, period: str = "ALL") -> list[dict]:
+    """Uma linha por time. period: 'ALL', '1ST' ou '2ND' (lista vazia se o período não existe)."""
+    items = _stat_items(stats_json, period)
+    if not items:
+        return []
     by_key = {it.get("key"): it for it in items if it.get("key")}
     by_name = {str(it.get("name", "")).lower(): it for it in items}
 
     rows = []
     for is_home, side in ((True, "home"), (False, "away")):
         team = ev["homeTeam" if is_home else "awayTeam"]
-        row = {"match_id": mid(ev["id"]), "team_id": tid(team["id"]), "is_home": is_home}
+        row = {"match_id": mid(ev["id"]), "team_id": tid(team["id"]), "is_home": is_home,
+               "period": period}
         for col, (keys, names, use_total) in TEAM_STAT_MAP.items():
             it = next((by_key[k] for k in keys if k in by_key), None) or \
                  next((by_name[n] for n in names if n in by_name), None)
@@ -191,8 +198,8 @@ def parse_team_stats(ev: dict, stats_json: dict | None,
             row[col] = _num(it.get(field, it.get(side)))
         rows.append(row)
 
-    # pênaltis vêm dos incidentes (não existem nas estatísticas)
-    if incidents_json:
+    # pênaltis vêm dos incidentes (não existem nas estatísticas) — só no jogo todo
+    if incidents_json and period == "ALL":
         pen = Counter()
         for inc in incidents_json.get("incidents", []):
             home = inc.get("isHome")

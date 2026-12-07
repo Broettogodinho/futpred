@@ -19,8 +19,12 @@ SELECT
     tm.*,
     CASE WHEN gols_pro > gols_contra THEN 3 WHEN gols_pro = gols_contra THEN 1 ELSE 0 END AS pontos,
     passes_opp::DOUBLE / NULLIF(tackles + interceptions + fouls, 0) AS ppda,
-    long_balls::DOUBLE / NULLIF(passes, 0)                        AS pct_bola_longa
-FROM gold.team_match tm;
+    long_balls::DOUBLE / NULLIF(passes, 0)                        AS pct_bola_longa,
+    -- placar no intervalo: separa "como começou" de "como reagiu ao placar"
+    CASE WHEN gols_pro_1t > gols_contra_1t THEN 'Vencendo'
+         WHEN gols_pro_1t < gols_contra_1t THEN 'Perdendo'
+         WHEN gols_pro_1t IS NOT NULL THEN 'Empatando' END        AS placar_intervalo
+FROM gold.team_match_period tm;
 
 -- macro para os rótulos (usada no nível jogo e no nível temporada)
 CREATE OR REPLACE MACRO rotulo_construcao(posse, pr_longa, pr_passes) AS
@@ -52,10 +56,10 @@ WITH pr AS (
         percent_rank() OVER w_ppda   AS pr_ppda,
         percent_rank() OVER w_cruz   AS pr_cruz
     FROM gold.team_match_metrics
-    WINDOW w_longa  AS (PARTITION BY competition_key, season_label ORDER BY pct_bola_longa),
-           w_passes AS (PARTITION BY competition_key, season_label ORDER BY passes),
-           w_ppda   AS (PARTITION BY competition_key, season_label ORDER BY ppda),
-           w_cruz   AS (PARTITION BY competition_key, season_label ORDER BY crosses)
+    WINDOW w_longa  AS (PARTITION BY competition_key, season_label, period ORDER BY pct_bola_longa),
+           w_passes AS (PARTITION BY competition_key, season_label, period ORDER BY passes),
+           w_ppda   AS (PARTITION BY competition_key, season_label, period ORDER BY ppda),
+           w_cruz   AS (PARTITION BY competition_key, season_label, period ORDER BY crosses)
 )
 SELECT *,
     rotulo_construcao(possession_pct, pr_longa, pr_passes)          AS construcao,
@@ -73,7 +77,7 @@ WITH agg AS (
            avg(crosses) AS cruzamentos, avg(shots_conc) AS chutes_concedidos,
            avg(shots) AS chutes, avg(pontos) AS pontos_por_jogo,
            mode(formacao) AS formacao_mais_usada
-    FROM gold.team_match_metrics GROUP BY ALL
+    FROM gold.team_match_metrics WHERE period = 'ALL' GROUP BY ALL
 ), pr AS (
     SELECT *,
         percent_rank() OVER (PARTITION BY competition_key, season_label ORDER BY pct_bola_longa) AS pr_longa,
@@ -108,7 +112,7 @@ SELECT
     round(avg(s.gols_contra), 2)     AS gols_contra_por_jogo
 FROM gold.team_match_style s
 LEFT JOIN silver.manager mg USING (manager_id)
-WHERE s.manager_id IS NOT NULL
+WHERE s.manager_id IS NOT NULL AND s.period = 'ALL'
 GROUP BY ALL;
 
 -- Empréstimos: última movimentação de cada atleta
@@ -132,7 +136,7 @@ WITH league AS (           -- pontos corridos: 1º colocado
            sum(t.pontos) AS pts, sum(t.gols_pro - t.gols_contra) AS saldo, sum(t.gols_pro) AS gp
     FROM gold.team_match_metrics t
     JOIN silver.competition c USING (competition_key)
-    WHERE c.format = 'league' AND NOT t.is_knockout
+    WHERE c.format = 'league' AND NOT t.is_knockout AND t.period = 'ALL'
     GROUP BY ALL
 ), league_rank AS (
     SELECT *, row_number() OVER (PARTITION BY competition_key, season_label

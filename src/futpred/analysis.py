@@ -6,10 +6,11 @@ Exemplos:
   "Fora de casa, que formas de jogar deram mais certo para o Corinthians no Brasileirão?"
       estilos_que_funcionam(con, "Corinthians", mando="fora", competicao="BRA_A")
 
-ATENÇÃO (viés de placar): o estilo medido DENTRO de um jogo é afetado pelo
-resultado — quem sai na frente tende a ceder posse e recuar. Por isso
-`estilos_que_funcionam` mostra uma associação, não uma causa. Próximo passo:
-classificar pelo 1º tempo ou pelo período até o 1º gol.
+Viés de placar: o estilo medido no jogo TODO é afetado pelo resultado — quem
+sai na frente tende a ceder posse e recuar. Por isso `estilos_que_funcionam`
+usa por padrão o estilo do 1º TEMPO (periodo="1T"), que reflete melhor o plano
+de jogo. Ainda é associação, não causa; use `estilo_por_placar` para ver como
+o time muda depois de sair na frente ou atrás.
 """
 from __future__ import annotations
 
@@ -42,8 +43,11 @@ def team_id(con, nome: str) -> str:
     return rows[0][0]
 
 
-def _filtros(con, time, mando, competicao, temporadas, so_liga, alias="s"):
-    where = [f"{alias}.team_id = ?"]
+PERIODO = {"1T": "1ST", "2T": "2ND", "jogo": "ALL", None: "ALL"}
+
+
+def _filtros(con, time, mando, competicao, temporadas, so_liga, alias="s", periodo=None):
+    where = [f"{alias}.team_id = ?", f"{alias}.period = '{PERIODO[periodo]}'"]
     params = [team_id(con, time)]
     if mando:
         where.append(f"{alias}.is_home = {'TRUE' if mando == 'casa' else 'FALSE'}")
@@ -90,9 +94,10 @@ def vs_estilo(con, time, mando=None, competicao=None, temporadas=None, so_liga=T
 
 
 def jogos_vs_estilo(con, time, mando=None, competicao=None, temporadas=None, so_liga=True,
-                    fechado=True) -> pd.DataFrame:
-    """Lista os jogos contra adversários fechados (para conferir caso a caso)."""
-    where, params = _filtros(con, time, mando, competicao, temporadas, so_liga)
+                    fechado=True, periodo="jogo") -> pd.DataFrame:
+    """Lista os jogos contra adversários fechados (para conferir caso a caso).
+    As colunas de estilo do próprio time são do `periodo` escolhido."""
+    where, params = _filtros(con, time, mando, competicao, temporadas, so_liga, periodo=periodo)
     return con.execute(f"""
         SELECT s.kickoff_utc::DATE AS data, s.season_label, ta.name AS adversario,
                s.gols_pro, s.gols_contra, s.formacao, s.construcao, s.defesa, s.largura,
@@ -107,9 +112,13 @@ def jogos_vs_estilo(con, time, mando=None, competicao=None, temporadas=None, so_
 
 
 def estilos_que_funcionam(con, time, mando=None, competicao=None, temporadas=None,
-                          so_liga=False, min_jogos=3) -> pd.DataFrame:
-    """Desempenho do time agrupado pelo PRÓPRIO estilo no jogo (por dimensão)."""
-    where, params = _filtros(con, time, mando, competicao, temporadas, so_liga)
+                          so_liga=False, min_jogos=3, periodo="1T") -> pd.DataFrame:
+    """Desempenho (resultado final) agrupado pelo PRÓPRIO estilo do time.
+
+    periodo="1T" (padrão): estilo do 1º tempo — menos contaminado pelo placar.
+    periodo="jogo": estilo no jogo todo. Jogos sem estatística do período ficam de fora.
+    """
+    where, params = _filtros(con, time, mando, competicao, temporadas, so_liga, periodo=periodo)
     q = f"""
         SELECT CASE WHEN GROUPING(formacao) = 0 THEN 'Formação'
                     WHEN GROUPING(construcao) = 0 THEN 'Construção'
@@ -123,6 +132,18 @@ def estilos_que_funcionam(con, time, mando=None, competicao=None, temporadas=Non
         HAVING count(*) >= {int(min_jogos)} AND estilo IS NOT NULL
         ORDER BY dimensao, pontos_por_jogo DESC"""
     return con.execute(q, params).df()
+
+
+def estilo_por_placar(con, time, mando=None, competicao=None, temporadas=None,
+                      so_liga=False) -> pd.DataFrame:
+    """Como o time joga no 2º tempo conforme o placar do intervalo (reação ao placar)."""
+    where, params = _filtros(con, time, mando, competicao, temporadas, so_liga, periodo="2T")
+    return con.execute(f"""
+        SELECT placar_intervalo, {RESUMO},
+               mode(construcao) AS construcao_tipica_2t, mode(defesa) AS defesa_tipica_2t
+        FROM gold.team_match_style s
+        WHERE {where} AND placar_intervalo IS NOT NULL
+        GROUP BY placar_intervalo ORDER BY placar_intervalo""", params).df()
 
 
 def perfil_time(con, time, competicao=None) -> pd.DataFrame:
@@ -170,11 +191,16 @@ def cli(con, args):
                         estilo_adversario=args.estilo_adversario).to_string(index=False))
         print("\nJogos contra adversários fechados:")
         print(jogos_vs_estilo(con, args.time, args.mando, args.competicao,
-                              args.temporadas).to_string(index=False))
+                              args.temporadas, periodo=args.periodo or "jogo").to_string(index=False))
     elif t == "estilos-que-funcionam":
+        per = args.periodo or "1T"
+        print(f"Estilo medido: {'1º tempo' if per == '1T' else 'jogo todo'} | resultado: final\n")
         print(estilos_que_funcionam(con, args.time, args.mando, args.competicao,
-                                    args.temporadas).to_string(index=False))
-        print("\nObs.: associação, não causa — o placar influencia o estilo (ver analysis.py).")
+                                    args.temporadas, periodo=per).to_string(index=False))
+        print("\nComo o time reage ao placar do intervalo (estilo do 2º tempo):")
+        print(estilo_por_placar(con, args.time, args.mando, args.competicao,
+                                args.temporadas).to_string(index=False))
+        print("\nObs.: associação, não causa (ver analysis.py).")
     elif t == "perfil-time":
         print(perfil_time(con, args.time, args.competicao).to_string(index=False))
     elif t == "perfil-tecnico":

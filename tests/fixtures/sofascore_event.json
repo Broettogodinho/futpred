@@ -153,7 +153,29 @@
    },
    {
     "period": "1ST",
-    "groups": []
+    "groups": [
+     {
+      "groupName": "Match overview",
+      "statisticsItems": [
+       {
+        "name": "Ball possession",
+        "key": "ballPossession",
+        "home": "60%",
+        "away": "40%",
+        "homeValue": 60,
+        "awayValue": 40
+       },
+       {
+        "name": "Total shots",
+        "key": "totalShotsOnGoal",
+        "home": "8",
+        "away": "3",
+        "homeValue": 8,
+        "awayValue": 3
+       }
+      ]
+     }
+    ]
    }
   ]
  },

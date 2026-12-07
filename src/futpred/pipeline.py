@@ -67,9 +67,9 @@ def ingest_event(con, client, ev, comp, season_label) -> dict:
     match.update(P.parse_formations(lineups))
     mgr_ids, mgr_rows = P.parse_managers(managers)
     match.update(mgr_ids)
-    team_rows = P.parse_team_stats(ev, stats, incidents)
+    team_rows = [r for per in P.PERIODS for r in P.parse_team_stats(ev, stats, incidents, per)]
     players, pstats, absences = P.parse_lineups(ev, lineups, incidents)
-    match["has_team_stats"] = stats is not None
+    match["has_team_stats"] = any(r["period"] == "ALL" for r in team_rows)
     match["has_player_stats"] = any(r["minutes"] for r in pstats)
 
     db.upsert(con, "silver.team", P.parse_teams(ev))
@@ -77,8 +77,7 @@ def ingest_event(con, client, ev, comp, season_label) -> dict:
     for m in mgr_rows:
         con.execute("INSERT OR IGNORE INTO silver.manager (manager_id, name, sofascore_id) "
                     "VALUES (?,?,?)", [m["manager_id"], m["name"], m["sofascore_id"]])
-    if stats is not None:
-        db.upsert(con, "silver.team_match_stats", team_rows)
+    db.upsert(con, "silver.team_match_stats", team_rows)
     # não sobrescreve perfis completos com a versão curta da escalação
     for p in players:
         con.execute("INSERT OR IGNORE INTO silver.player (player_id, name, birth_date, height_cm, "
@@ -205,6 +204,8 @@ def main(argv=None):
     s.add_argument("--time"); s.add_argument("--tecnico"); s.add_argument("--competicao")
     s.add_argument("--temporadas", nargs="*"); s.add_argument("--mando", choices=["casa", "fora"])
     s.add_argument("--estilo-adversario")
+    s.add_argument("--periodo", choices=["1T", "jogo"], default=None,
+                   help="estilo medido no 1º tempo (padrão em estilos-que-funcionam) ou no jogo todo")
     s = sub.add_parser("odds"); s.add_argument("competition"); s.add_argument("--csv")
     s = sub.add_parser("model"); s.add_argument("competition")
     s.add_argument("--test-seasons", type=int, default=2)

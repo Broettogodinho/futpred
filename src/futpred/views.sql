@@ -38,10 +38,10 @@ SELECT a.player_id, m.competition_key, m.season_label,
 FROM silver.match_absence a JOIN silver.match m USING (match_id)
 GROUP BY ALL;
 
--- Linha "time x jogo" com estatísticas a favor E contra
-CREATE OR REPLACE VIEW gold.team_match AS
+-- Linha "time x jogo x período" com estatísticas a favor E contra
+CREATE OR REPLACE VIEW gold.team_match_period AS
 SELECT
-    m.match_id, m.competition_key, m.season_label, m.kickoff_utc, m.is_knockout,
+    m.match_id, t.period, m.competition_key, m.season_label, m.kickoff_utc, m.is_knockout,
     t.team_id, t.is_home,
     o.team_id AS opponent_id,
     CASE WHEN t.is_home THEN m.home_formation  ELSE m.away_formation  END AS formacao,
@@ -50,6 +50,8 @@ SELECT
     CASE WHEN t.is_home THEN m.away_manager_id ELSE m.home_manager_id END AS manager_adv_id,
     CASE WHEN t.is_home THEN m.home_goals ELSE m.away_goals END AS gols_pro,
     CASE WHEN t.is_home THEN m.away_goals ELSE m.home_goals END AS gols_contra,
+    CASE WHEN t.is_home THEN m.home_goals_ht ELSE m.away_goals_ht END AS gols_pro_1t,
+    CASE WHEN t.is_home THEN m.away_goals_ht ELSE m.home_goals_ht END AS gols_contra_1t,
     t.possession_pct, t.shots, t.shots_on_target, t.big_chances, t.corners,
     t.fouls, t.offsides, t.passes, t.passes_accurate, t.long_balls, t.crosses,
     t.tackles, t.interceptions, t.expected_goals,
@@ -65,7 +67,12 @@ SELECT
     o.penalties_scored + o.penalties_missed AS penaltis_contra
 FROM silver.match m
 JOIN silver.team_match_stats t ON t.match_id = m.match_id
-JOIN silver.team_match_stats o ON o.match_id = m.match_id AND o.team_id <> t.team_id;
+JOIN silver.team_match_stats o ON o.match_id = m.match_id AND o.team_id <> t.team_id
+                              AND o.period = t.period;
+
+-- Jogo inteiro (o que a maioria das análises usa)
+CREATE OR REPLACE VIEW gold.team_match AS
+SELECT * EXCLUDE (period) FROM gold.team_match_period WHERE period = 'ALL';
 
 CREATE OR REPLACE VIEW gold.team_season AS
 SELECT

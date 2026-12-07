@@ -138,10 +138,12 @@ CREATE TABLE IF NOT EXISTS silver.match (
     has_player_stats BOOLEAN DEFAULT FALSE
 );
 
--- 3. Dados de time por jogo (formato longo: 1 linha por time por jogo)
+-- 3. Dados de time por jogo (1 linha por time por jogo por período)
+--    period: 'ALL' (jogo todo) | '1ST' (1º tempo) | '2ND' (2º tempo)
 CREATE TABLE IF NOT EXISTS silver.team_match_stats (
     match_id            VARCHAR,
     team_id             VARCHAR,
+    period              VARCHAR DEFAULT 'ALL',
     is_home             BOOLEAN,
     possession_pct      DOUBLE,
     shots               INTEGER,
@@ -163,7 +165,7 @@ CREATE TABLE IF NOT EXISTS silver.team_match_stats (
     expected_goals      DOUBLE,
     penalties_scored    INTEGER,
     penalties_missed    INTEGER,
-    PRIMARY KEY (match_id, team_id)
+    PRIMARY KEY (match_id, team_id, period)
 );
 
 -- 2. Dados de jogo do atleta (1 linha por atleta por jogo)
