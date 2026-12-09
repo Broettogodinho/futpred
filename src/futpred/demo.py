@@ -195,6 +195,7 @@ def build(path: str | Path, seasons=("2023", "2024", "2025"), seed=7):
                         "fouls_committed": int(rng.poisson(1)), "fouls_suffered": int(rng.poisson(1.1)),
                         "errors_lead_to_shot": int(rng.random() < .04),
                         "errors_lead_to_goal": int(rng.random() < .01),
+                        "saves": int(rng.poisson(3)) if pos == "G" else 0,
                         "goals": int(sum(1 for s in scorers if s == p)),
                         "yellow_cards": int(rng.random() < .12), "red_cards": int(rng.random() < .01),
                         "rating": round(float(np.clip(rng.normal(6.9, .5), 5.5, 9.5)), 1)})

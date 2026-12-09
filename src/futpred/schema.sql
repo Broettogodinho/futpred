@@ -192,6 +192,7 @@ CREATE TABLE IF NOT EXISTS silver.player_match_stats (
     fouls_suffered         INTEGER,
     errors_lead_to_shot    INTEGER,
     errors_lead_to_goal    INTEGER,
+    saves                  INTEGER,                -- defesas (goleiro)
     goals                  INTEGER,
     yellow_cards           INTEGER,
     red_cards              INTEGER,

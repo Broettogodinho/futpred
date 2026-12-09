@@ -7,7 +7,7 @@ Projeto pessoal. Python local + DuckDB. Piloto: **Brasileirão Série A 2016–2
 ```bash
 python -m venv .venv && source .venv/bin/activate      # Windows: .venv\Scripts\activate
 pip install -e ".[dev]"
-pytest -q                                              # 27 testes, sem internet
+pytest -q                                              # 36 testes, sem internet
 ```
 
 ## Dois sites: privado e público
@@ -146,6 +146,18 @@ Escrevi o coletor a partir do formato conhecido da API do Sofascore, mas ela nã
 3. `pipeline status` — temporadas antigas (2016–2018) devem ter menos estatística de atleta.
 4. `odds BRA_A` vai listar nomes de times sem correspondência → adicione em `config/team_aliases.csv`.
 5. IDs de liga marcados `conferir`/`null` em `config/competitions.yaml` → `pipeline discover "Mineiro"`.
+
+## Fantasy futpred
+
+Fantasy game do Brasileirão baseado nas análises (o Cartola FC foi encerrado pela Globo em
+09/12/2026). Regras, arquitetura e cronograma em [`docs/FANTASY.md`](docs/FANTASY.md).
+O motor (`src/futpred/fantasy/`) já pontua, projeta e precifica:
+
+```bash
+python -m futpred.pipeline fantasy pontuar  --temporada 2025 --rodada 10   # pontos por scout
+python -m futpred.pipeline fantasy projetar --temporada 2025 --rodada 11   # projeção explicada + técnicos
+python -m futpred.pipeline fantasy backtest --temporada 2025               # projeção × pontos reais
+```
 
 ## Modelo
 

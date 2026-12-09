@@ -10,6 +10,7 @@
     python -m futpred.pipeline pergunta vs-estilo --time Corinthians --mando casa \
            --competicao BRA_A --estilo-adversario "Bloco baixo"
     python -m futpred.pipeline pergunta estilos-que-funcionam --time Corinthians --mando fora
+    python -m futpred.pipeline fantasy projetar --temporada 2025 --rodada 10
     python -m futpred.pipeline status
 """
 from __future__ import annotations
@@ -160,6 +161,27 @@ def cmd_pergunta(con, cfg, args):
     analysis.cli(con, args)
 
 
+def cmd_fantasy(con, cfg, args):
+    import pandas as pd
+
+    from .fantasy import projection, scoring
+    pd.set_option("display.width", 200)
+    if args.tipo == "pontuar":
+        sc = scoring.scout_points(scoring.load_player_matches(con, args.competicao, args.temporada))
+        if args.rodada:
+            sc = sc[sc.round_label == str(args.rodada)]
+        cols = ["name", "pos", "team_id", "minutes", "pontos"]
+        print(sc.sort_values("pontos", ascending=False)[cols].head(args.top).to_string(index=False))
+    elif args.tipo == "projetar":
+        proj, coach = projection.project_round(con, args.competicao, args.temporada, args.rodada)
+        print(proj.sort_values("projecao", ascending=False)[
+            ["name", "pos", "mando", "projecao", "explicacao"]].head(args.top).to_string(index=False))
+        print("\nTécnicos:\n" + coach.sort_values("proj_tecnico", ascending=False).to_string(index=False))
+    elif args.tipo == "backtest":
+        rounds = args.rodadas or range(5, 39, 5)
+        print(projection.backtest(con, args.competicao, args.temporada, rounds).to_string(index=False))
+
+
 def cmd_odds(con, cfg, args):
     from .sources import footballdata as fd
     comp = cfg["by_key"][args.competition]
@@ -206,6 +228,11 @@ def main(argv=None):
     s.add_argument("--estilo-adversario")
     s.add_argument("--periodo", choices=["1T", "jogo"], default=None,
                    help="estilo medido no 1º tempo (padrão em estilos-que-funcionam) ou no jogo todo")
+    s = sub.add_parser("fantasy", help="motor do fantasy (ver docs/FANTASY.md)")
+    s.add_argument("tipo", choices=["pontuar", "projetar", "backtest"])
+    s.add_argument("--competicao", default="BRA_A"); s.add_argument("--temporada", required=True)
+    s.add_argument("--rodada"); s.add_argument("--rodadas", nargs="*")
+    s.add_argument("--top", type=int, default=20)
     s = sub.add_parser("odds"); s.add_argument("competition"); s.add_argument("--csv")
     s = sub.add_parser("model"); s.add_argument("competition")
     s.add_argument("--test-seasons", type=int, default=2)

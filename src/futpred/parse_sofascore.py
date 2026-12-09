@@ -232,6 +232,7 @@ PLAYER_STAT_MAP = {
     "fouls_suffered": "wasFouled",
     "errors_lead_to_shot": "errorLeadToAShot",
     "errors_lead_to_goal": "errorLeadToAGoal",
+    "saves": "saves",
     "goals": "goals",
     "rating": "rating",
 }
