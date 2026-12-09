@@ -1,12 +1,13 @@
 # Fantasy futpred — design
 
 > Contexto: a Globo anunciou em 09/12/2026 o fim do Cartola FC (não terá edição em 2027).
-> Objetivo: um fantasy game do Brasileirão **baseado nas análises do futpred**.
+> Objetivo: um fantasy game **baseado nas análises do futpred**.
 > Escopo decidido: começar com amigos e abrir depois · **sem dinheiro** (só pontos e ranking) ·
-> MVP jogável na **rodada 1 do Brasileirão 2027 (27/01/2027)**.
+> estreia com os **estaduais (Paulistão, 10/01/2027)**; o jogo segue o ano todo.
+> Regulamento completo (fonte das decisões): doc "Regulamento — futpred Fantasy".
 
-Nome provisório: **futpred Fantasy**. Nada de marcas, escudos ou nomes de produtos de terceiros
-(nem "Cartola", nem "cartoletas").
+Nomes: site **futpred**, jogo **futpred Fantasy**, moeda **predcoins**. Nada de marcas, escudos ou
+nomes de produtos de terceiros.
 
 ## 1. O que diferencia
 
@@ -18,16 +19,37 @@ Nome provisório: **futpred Fantasy**. Nada de marcas, escudos ou nomes de produ
 
 ## 2. Regras (v1)
 
+Valores em `src/futpred/fantasy/rules.py` (fonte única da verdade do código).
+
+### Competições e ligas
+- Toda competição coberta pelo futpred fica disponível quando a temporada real começa: estaduais
+  (um único jogo "Estaduais"), Séries A e B, ligas da América Latina e da Europa, Libertadores,
+  Champions e Copa do Mundo (48 seleções da última Copa, pontuando nas datas FIFA).
+- O participante tem **um time por competição**; mercado, rodadas e ranking são da competição.
+- **Ligas entre amigos** (8 a 64 times): o criador escolhe o formato (pontos corridos, mata-mata
+  ou copa), **um único tipo de competição** (estaduais, ligas de um mesmo país, Libertadores,
+  Champions…) e início/fim, sem passar do fim da competição real. Há ligas rápidas (1 dia ou
+  1 rodada). O atleta só pontua nos jogos das competições da liga.
+
 ### Elenco
-- 11 jogadores + 1 técnico, orçamento inicial **100 créditos**.
-- Posições: Goleiro, Defensor, Meio-campista, Atacante.
-- Formações: 3-4-3, 3-5-2, 4-3-3, 4-4-2, 4-5-1, 5-3-2, 5-4-1.
-- Máximo de **5 jogadores do mesmo clube**.
-- **Capitão**: pontuação ×1,5.
-- Mercado fecha no início do 1º jogo da rodada e reabre após o processamento.
+- 11 titulares + técnico, orçamento inicial **100 predcoins** (só titulares e técnico);
+  o patrimônio acompanha a valorização dos atletas.
+- **7 vagas**: GOL, LAT, ZAG, VOL, MEI, PON, ATA, agrupadas em Goleiro (GOL), Defensor (LAT, ZAG),
+  Meio-campista (VOL, MEI) e Atacante (PON, ATA) para formações e scouts por posição.
+- Qualquer atleta de linha joga em qualquer vaga de linha e **pontua pelos critérios da vaga**;
+  a vaga GOL é só para goleiros.
+- Formações: 3-4-3, 3-5-2, 4-3-3, 4-4-2, 4-5-1, 5-3-2, 5-4-1. Máximo de **5 do mesmo clube**.
+- **Capitão** ×1,5.
+- **Reservas**: até 7, um por vaga que tenha titular; fora do orçamento, mas mais baratos que o
+  titular mais barato da vaga. Até **3 substituições por rodada**, contando as automáticas
+  (titular que não jogou → reserva da mesma vaga, se jogou).
+- **Estrela**: 1 por participante no início (para todas as competições), +1 por competição vencida
+  (liga entre amigos só com 20+ times). Compra um craque mundial (top 10 do The Best e da Bola de
+  Ouro, vencedores da Bola de Ouro, Chuteira de Ouro e melhor jogador da Copa); no máximo 1 por
+  time, sempre titular, fora do orçamento e do limite por clube; pode ser trocado, nunca vendido.
+  Pontua pelo último jogo dele antes do fechamento da rodada.
 
 ### Scouts (pontuação por jogo)
-Definidos em `src/futpred/fantasy/rules.py` (fonte única da verdade).
 
 | Scout | Pontos |
 |---|---|
@@ -37,7 +59,7 @@ Definidos em `src/futpred/fantasy/rules.py` (fonte única da verdade).
 | Chute para fora / bloqueado | +0,5 |
 | Passe-chave | +1,0 |
 | Passe certo | +0,03 |
-| Drible certo | +0,6 |
+| Drible certo / errado | +0,5 / −0,5 |
 | Desarme | +1,2 |
 | Interceptação | +1,0 |
 | Recuperação de bola | +0,3 |
@@ -50,7 +72,11 @@ Definidos em `src/futpred/fantasy/rules.py` (fonte única da verdade).
 | Defesa (goleiro) | +1,3 |
 | Gol sofrido (goleiro) | −1,0 |
 
-**Técnico**: vitória +6, empate +2, derrota 0, mais 0,5 × saldo de gols (limitado a ±3).
+**Multiplicador por vaga** (após o estilo, antes do capitão; a calibrar): GOL ×2,0 · LAT e ZAG ×1,5 ·
+VOL, MEI, PON e ATA ×1,2.
+
+**Técnico**: vitória +6, empate +2, derrota 0, mais 0,5 × saldo de gols (limitado a ±3), mais
+**+2 se o time real jogou no estilo escolhido** (classificação de estilo do futpred).
 
 ### Estilo tático (escolha 1 por rodada)
 | Estilo | Bônus |
@@ -60,8 +86,7 @@ Definidos em `src/futpred/fantasy/rules.py` (fonte única da verdade).
 | Contra-ataque | gols e assistências ×1,20 **se o time real do jogador teve < 45% de posse** |
 | Bloco baixo | "sem sofrer gol" e defesas ×1,5 |
 
-O "Contra-ataque" usa a análise do futpred na própria regra: o bônus só vale se o time
-realmente jogou daquele jeito.
+Scouts, multiplicadores, bônus e preços serão recalibrados pela análise dos dados reais de 2025–2026.
 
 ## 3. Como as análises entram
 
@@ -90,7 +115,7 @@ API licenciada (API-Football) ──► coleta pós-rodada ──► motor (Pyth
   ligas, rodadas, preços e pontos. Pensado para abrir ao público depois sem migrar o banco.
 - **MVP em Streamlit** com login; para abrir ao público, trocar o front mantendo motor e banco.
 
-## 5. Cronograma até 27/01/2027
+## 5. Cronograma (estreia 10/01/2027; Série A em 27/01/2027)
 
 | Semana | Entrega |
 |---|---|

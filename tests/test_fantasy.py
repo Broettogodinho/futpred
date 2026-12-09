@@ -43,24 +43,73 @@ def test_counter_attack_bonus_only_with_low_possession():
     assert scoring.apply_style(press, "Pressão alta").iloc[0] == pytest.approx(4 * 1.2 * 1.25 + 1)
 
 
+def _starters():
+    slots = ["GOL", "ZAG", "ZAG", "LAT", "LAT", "VOL", "MEI", "MEI", "PON", "PON", "ATA"]
+    return pd.DataFrame({"player_id": [f"p{i}" for i in range(11)],
+                         "pos": [R.SLOTS[s] for s in slots], "slot": slots,
+                         "team_id": ["t1"] * 6 + ["t2"] * 5})
+
+
 def test_lineup_validation():
-    players = pd.DataFrame({"player_id": [f"p{i}" for i in range(11)],
-                            "pos": ["G"] + ["D"] * 4 + ["M"] * 3 + ["F"] * 3,
-                            "team_id": ["t1"] * 6 + ["t2"] * 5})
+    players = _starters()
     assert scoring.validate_lineup(players, "4-3-3") == ["Máximo de 5 atletas do mesmo clube"]
     players.loc[:4, "team_id"] = "t3"
     assert scoring.validate_lineup(players, "4-3-3") == []
     assert scoring.validate_lineup(players, "4-4-2")  # formação errada
     prices = pd.Series(10.0, index=players.player_id)
     assert any("Orçamento" in e for e in scoring.validate_lineup(players, "4-3-3", prices))
+    # atacante pode jogar de meia (vaga), mas só goleiro joga no gol
+    flex = players.copy(); flex.loc[6, "pos"] = "F"
+    assert scoring.validate_lineup(flex, "4-3-3") == []
+    gk = players.copy(); gk.loc[0, "pos"] = "F"
+    assert "A vaga GOL é só para goleiros" in scoring.validate_lineup(gk, "4-3-3")
+    # craque da estrela fica fora do orçamento e do limite por clube
+    star = players.assign(is_star=[False] * 10 + [True])
+    prices = pd.Series([9.0] * 10 + [50.0], index=players.player_id)
+    assert scoring.validate_lineup(star, "4-3-3", prices) == []
 
 
-def test_captain_and_absent_player():
-    sc = scoring.scout_points(pd.concat([_row(player_id="a", goals=1), _row(player_id="b")]))
-    res = scoring.lineup_score(sc, ["a", "b", "c"], captain="a", coach_points_value=6)
-    assert res["por_atleta"]["a"] == pytest.approx(9 * R.CAPTAIN_MULT)
-    assert res["por_atleta"]["c"] == 0          # não jogou
-    assert res["total"] == pytest.approx(13.5 + 1 + 6)
+def test_bench_rules():
+    st = _starters()
+    prices = pd.Series({**{f"p{i}": 8.0 for i in range(11)}, "r1": 5.0, "r2": 9.0, "r3": 3.0})
+    ok = pd.DataFrame({"player_id": ["r1"], "pos": ["D"], "slot": ["ZAG"]})
+    assert scoring.validate_bench(st, ok, prices) == []
+    caro = pd.DataFrame({"player_id": ["r2"], "pos": ["D"], "slot": ["ZAG"]})
+    assert scoring.validate_bench(st, caro, prices)
+    st3 = st.copy(); st3.loc[3:4, "slot"] = "ZAG"   # sem LAT titular
+    sem_lat = pd.DataFrame({"player_id": ["r3"], "pos": ["D"], "slot": ["LAT"]})
+    assert any("Sem titular LAT" in e for e in scoring.validate_bench(st3, sem_lat, prices))
+
+
+def test_dribbles():
+    r = scoring.scout_points(_row(dribbles_attempted=5, dribbles_won=3, minutes=30))
+    assert r.pontos.iloc[0] == pytest.approx(3 * 0.5 - 2 * 0.5)
+
+
+def test_slot_multiplier_captain_and_subs():
+    sc = scoring.scout_points(pd.concat([_row(player_id="a", goals=1), _row(player_id="b"),
+                                         _row(player_id="r", tackles=1)]))
+    lineup = {"a": "ATA", "b": "MEI", "c": "ZAG"}           # c não jogou
+    res = scoring.lineup_score(sc, lineup, captain="a", coach_points_value=6, bench={"ZAG": "r"})
+    assert res["por_atleta"]["a"] == pytest.approx(9 * 1.2 * R.CAPTAIN_MULT)
+    assert res["por_atleta"]["b"] == pytest.approx(1 * 1.2)
+    assert "c" not in res["por_atleta"] and res["substituicoes"] == [("c", "r", "automática")]
+    # r entra na vaga ZAG: desarme 1,2 + jogou 60+ 1 = 2,2 × 1,5
+    assert res["por_atleta"]["r"] == pytest.approx(2.2 * 1.5)
+    # atacante escalado de zagueiro pontua como defensor (sem sofrer gol +5)
+    cs = scoring.scout_points(_row(player_id="x", pos="F", team_conceded=0))
+    as_def = scoring.lineup_score(cs, {"x": "ZAG"}, captain="")
+    as_att = scoring.lineup_score(cs, {"x": "ATA"}, captain="")
+    assert as_def["total"] == pytest.approx((1 + 5) * 1.5) and as_att["total"] == pytest.approx(1.2)
+    # limite de 3 trocas
+    many = scoring.lineup_score(sc, {"z1": "ZAG", "z2": "LAT", "z3": "VOL", "z4": "MEI"}, captain="",
+                                manual_subs=[("z1", "a"), ("z2", "b"), ("z3", "r"), ("z4", "q")])
+    assert len(many["substituicoes"]) == R.MAX_SUBS
+
+
+def test_coach_style_bonus():
+    assert scoring.coach_style_bonus("Bloco baixo", {"defesa": "Bloco baixo"}) == R.COACH_STYLE_BONUS
+    assert scoring.coach_style_bonus("Posse de bola", {"construcao": "Bola longa"}) == 0
 
 
 @pytest.fixture(scope="module")
