@@ -1,3 +1,31 @@
+-- Bronze legível: respostas cruas do football-data.org abertas em 1 linha por jogo.
+-- Mesmos nomes e valores da API (nada traduzido); `raw` guarda o objeto inteiro do jogo.
+CREATE OR REPLACE VIEW bronze.fdo_match_raw AS
+SELECT
+    r.endpoint, r.fetched_at,
+    (m->>'id')::BIGINT                     AS id,
+    m->>'utcDate'                          AS utc_date,
+    m->>'status'                           AS status,
+    TRY_CAST(m->>'matchday' AS INTEGER)    AS matchday,
+    m->>'stage'                            AS stage,
+    m->'season'->>'startDate'              AS season_start,
+    (m->'homeTeam'->>'id')::BIGINT         AS home_team_id,
+    m->'homeTeam'->>'name'                 AS home_team_name,
+    (m->'awayTeam'->>'id')::BIGINT         AS away_team_id,
+    m->'awayTeam'->>'name'                 AS away_team_name,
+    m->'score'->>'winner'                  AS score_winner,
+    TRY_CAST(m->'score'->'fullTime'->>'home' AS INTEGER) AS ft_home,
+    TRY_CAST(m->'score'->'fullTime'->>'away' AS INTEGER) AS ft_away,
+    TRY_CAST(m->'score'->'halfTime'->>'home' AS INTEGER) AS ht_home,
+    TRY_CAST(m->'score'->'halfTime'->>'away' AS INTEGER) AS ht_away,
+    m->'referees'                          AS referees,
+    m->>'lastUpdated'                      AS last_updated,
+    m                                      AS raw
+FROM bronze.raw_payload r,
+     unnest(from_json(r.payload->'matches', '["json"]')) AS t(m)
+WHERE r.source = 'football-data.org' AND r.status_code = 200
+  AND r.endpoint LIKE '%/matches?%';
+
 -- Gold: agregados por temporada (o que o site mostra)
 
 CREATE OR REPLACE VIEW gold.player_season AS

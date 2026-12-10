@@ -179,3 +179,24 @@ def test_odds_best_column_per_row_and_load_matches(con, tmp_path, monkeypatch):
     assert linked.fetchone()[0] == 2
     src = model.season_sources(con, "BRA_A").set_index("season_label")["source"].to_dict()
     assert src == {"2023": "football-data", "2024": "sofascore"}
+
+
+def test_raw_csv_kept_in_bronze_with_versions(con, tmp_path):
+    from futpred.sources import footballdata as fd
+    csv = tmp_path / "BRA.csv"
+    v1 = ("Country,League,Season,Date,Time,Home,Away,HG,AG,Res,PSCH,PSCD,PSCA\n"
+          "Brazil,Serie A,2015,01/05/2015,20:00,Palmeiras,Santos,0,0,D,2.0,3.0,4.0\n"
+          "Brazil,Serie A,2024,27/04/2024,20:00,Palmeiras,Flamengo RJ,2,1,H,2.1,3.3,3.6\n")
+    csv.write_text(v1)
+    fd.load_new_league(con, "BRA", 2016, str(csv))
+    fd.load_new_league(con, "BRA", 2016, str(csv))            # mesmo conteúdo: não duplica
+    assert con.execute("SELECT count(*) FROM bronze.raw_file").fetchone()[0] == 1
+    # bronze guarda o arquivo inteiro (inclusive 2015, filtrado no silver), tudo como texto
+    raw = con.execute("SELECT Season, PSCH FROM bronze.footballdata_csv_bra ORDER BY Season").fetchall()
+    assert raw == [("2015", "2.0"), ("2024", "2.1")]
+
+    csv.write_text(v1.replace("2.1,3.3,3.6", "2.2,3.3,3.5"))  # o site corrigiu uma odd
+    fd.load_new_league(con, "BRA", 2016, str(csv))
+    versions = con.execute("SELECT content FROM bronze.raw_file ORDER BY fetched_at").fetchall()
+    assert len(versions) == 2 and "2.1,3.3,3.6" in versions[0][0]   # original preservado
+    assert con.execute("SELECT odds_home FROM silver.match_odds").fetchone()[0] == 2.2

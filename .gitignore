@@ -7,3 +7,4 @@ data/demo.duckdb
 data/publico*.duckdb
 
 .env
+tools/

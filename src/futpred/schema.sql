@@ -18,6 +18,18 @@ CREATE TABLE IF NOT EXISTS bronze.raw_payload (
     PRIMARY KEY (source, endpoint)
 );
 
+-- Arquivos crus (CSV etc.), uma linha por VERSÃO do conteúdo: se o arquivo mudar
+-- na origem, a versão anterior continua aqui (sha256 diferente).
+CREATE TABLE IF NOT EXISTS bronze.raw_file (
+    source      VARCHAR NOT NULL,          -- 'football-data.co.uk'
+    url         VARCHAR NOT NULL,          -- de onde veio (URL ou caminho local)
+    sha256      VARCHAR NOT NULL,
+    fetched_at  TIMESTAMP NOT NULL,        -- primeira vez que esta versão foi vista
+    n_bytes     BIGINT,
+    content     VARCHAR,
+    PRIMARY KEY (source, url, sha256)
+);
+
 -- ---------------------------------------------------------------- DIMENSÕES
 CREATE TABLE IF NOT EXISTS silver.competition (
     competition_key  VARCHAR PRIMARY KEY,  -- ex.: 'BRA_A'

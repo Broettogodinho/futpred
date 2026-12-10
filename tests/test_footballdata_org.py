@@ -69,6 +69,9 @@ def test_ingest_cache_and_unavailable_season():
     assert len(sess.calls) == n_calls + 1
     cached = con.execute("SELECT payload FROM bronze.raw_payload WHERE endpoint LIKE '%2024'").fetchone()
     assert json.loads(cached[0]) == payload
+    # bronze legível: 1 linha por jogo, campos originais da API
+    raw = con.execute("SELECT id, home_team_name, ft_home, ft_away, status FROM bronze.fdo_match_raw")
+    assert raw.fetchall() == [(1, "Time 10", 2, 1, "FINISHED")]
 
 
 def test_model_uses_goals_only_form_without_stats():

@@ -7,7 +7,11 @@ não tem valor preditivo real — este é o teste mais honesto.
 from __future__ import annotations
 
 import csv
+import hashlib
+import io
+import re
 import unicodedata
+from datetime import datetime, timezone
 from pathlib import Path
 
 import duckdb
@@ -31,9 +35,41 @@ def norm(name: str) -> str:
     return " ".join(s.split())
 
 
+RAW_SOURCE = "football-data.co.uk"
+
+
+def _fetch_text(src: str) -> str:
+    if re.match(r"https?://", src):
+        import requests
+        resp = requests.get(src, timeout=60)
+        resp.raise_for_status()
+        return resp.content.decode("utf-8-sig", errors="replace")
+    return Path(src).read_text(encoding="utf-8-sig", errors="replace")
+
+
+def save_raw(con: duckdb.DuckDBPyConnection, code: str, url: str, text: str) -> str:
+    """Bronze: guarda o arquivo como veio (nova linha só se o conteúdo mudou) e
+    atualiza bronze.footballdata_csv_<code> com a versão atual, todas as colunas como texto."""
+    sha = hashlib.sha256(text.encode("utf-8")).hexdigest()
+    con.execute("""INSERT OR IGNORE INTO bronze.raw_file VALUES (?, ?, ?, ?, ?, ?)""",
+                [RAW_SOURCE, url, sha, datetime.now(timezone.utc).replace(tzinfo=None),
+                 len(text.encode("utf-8")), text])
+    raw = pd.read_csv(io.StringIO(text), dtype=str, keep_default_na=False)
+    raw.insert(0, "sha256", sha)
+    raw.insert(0, "league", code)
+    con.register("tmp_raw", raw)
+    con.execute(f"CREATE OR REPLACE TABLE bronze.footballdata_csv_{code.lower()} AS "
+                "SELECT * FROM tmp_raw")
+    con.unregister("tmp_raw")
+    return sha
+
+
 def load_new_league(con: duckdb.DuckDBPyConnection, code: str, first_season: int = 2016,
                     csv_path: str | None = None) -> int:
-    df = pd.read_csv(csv_path or NEW_URL.format(code=code))
+    url = csv_path or NEW_URL.format(code=code)
+    text = _fetch_text(url)
+    save_raw(con, code, url, text)
+    df = pd.read_csv(io.StringIO(text))
     df = df[df["Season"].astype(str).str[:4].astype(int) >= first_season]
     triples = [c for c in ODDS_COLS if all(x in df.columns for x in c)]
     if not triples:
