@@ -65,30 +65,36 @@ def team_form(team_match: pd.DataFrame, windows=(5, 10)) -> pd.DataFrame:
     return feats
 
 
-def pick_source(con, competition_key: str) -> str | None:
-    """Fonte com mais jogos finalizados (evita contar o mesmo jogo de duas fontes)."""
-    row = con.execute("""
-        SELECT source FROM silver.match
-        WHERE competition_key = ? AND status = 'finished' AND home_goals IS NOT NULL
-        GROUP BY source ORDER BY count(*) DESC, source DESC LIMIT 1""",
-                      [competition_key]).fetchone()
-    return row[0] if row else None
+def season_sources(con, competition_key: str, source: str | None = None) -> pd.DataFrame:
+    """Uma fonte por temporada: a pedida, ou a com mais jogos finalizados.
+
+    Evita contar o mesmo jogo duas vezes quando duas fontes cobrem a mesma temporada.
+    """
+    return con.execute("""
+        WITH c AS (
+            SELECT season_label, source, count(*) n FROM silver.match
+            WHERE competition_key = ? AND status = 'finished' AND home_goals IS NOT NULL
+              AND (? IS NULL OR source = ?)
+            GROUP BY ALL)
+        SELECT season_label, arg_max(source, n * 10 + (source <> 'football-data')::INT) AS source
+        FROM c GROUP BY 1""", [competition_key, source, source]).df()
 
 
 def build_dataset(con, competition_key: str, source: str | None = None) -> pd.DataFrame:
-    source = source or pick_source(con, competition_key)
+    con.register("tmp_src", season_sources(con, competition_key, source))
     matches = con.execute("""
-        SELECT match_id, season_label, kickoff_utc, home_team_id, away_team_id,
-               home_goals, away_goals
-        FROM silver.match
-        WHERE competition_key = ? AND source = ? AND status = 'finished'
-          AND home_goals IS NOT NULL
-        ORDER BY kickoff_utc""", [competition_key, source]).df()
+        SELECT m.match_id, m.season_label, m.kickoff_utc, m.home_team_id, m.away_team_id,
+               m.home_goals, m.away_goals
+        FROM silver.match m JOIN tmp_src s USING (season_label, source)
+        WHERE m.competition_key = ? AND m.status = 'finished' AND m.home_goals IS NOT NULL
+        ORDER BY m.kickoff_utc, m.match_id""", [competition_key]).df()
     tm = con.execute("""
         SELECT t.match_id, t.team_id, t.kickoff_utc, t.gols_pro, t.gols_contra,
                t.shots_on_target, t.shots_on_target_conc, t.big_chances, t.big_chances_conc
         FROM gold.team_match t JOIN silver.match m USING (match_id)
-        WHERE t.competition_key = ? AND m.source = ?""", [competition_key, source]).df()
+        JOIN tmp_src s ON s.season_label = m.season_label AND s.source = m.source
+        WHERE t.competition_key = ?""", [competition_key]).df()
+    con.unregister("tmp_src")
     if tm.empty:  # fonte sem estatísticas de time: forma só com gols e pontos
         h = matches.assign(team_id=matches.home_team_id, gols_pro=matches.home_goals,
                            gols_contra=matches.away_goals)

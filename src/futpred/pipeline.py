@@ -189,8 +189,13 @@ def cmd_odds(con, cfg, args):
     if not code:
         sys.exit(f"{comp['key']} sem footballdata_new_league no YAML.")
     n = fd.load_new_league(con, code, cfg["first_season"], args.csv)
+    fd.link_odds_to_matches(con, comp["key"], code)
+    loaded = fd.load_matches(con, comp["key"], code)
     linked, unmatched = fd.link_odds_to_matches(con, comp["key"], code)
     print(f"{n} jogos com odds, {linked} casados com a base de jogos")
+    if loaded:
+        print("Jogos do football-data.co.uk usados como base (temporadas sem outra fonte): "
+              + ", ".join(f"{s} ({k})" for s, k in loaded.items()))
     if unmatched:
         print("Times sem correspondência (adicione em config/team_aliases.csv):")
         for name in unmatched:

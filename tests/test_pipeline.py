@@ -152,3 +152,30 @@ def test_odds_link_with_alias(con, tmp_path, monkeypatch):
     fd.load_new_league(con, "BRA", 2016, str(csv))
     n, unmatched = fd.link_odds_to_matches(con, "BRA_A", "BRA")
     assert n == 1 and unmatched == []
+
+
+def test_odds_best_column_per_row_and_load_matches(con, tmp_path, monkeypatch):
+    from futpred.sources import footballdata as fd
+    monkeypatch.setattr(fd, "ALIASES", tmp_path / "sem_aliases.csv")
+    ingest_event(con, FakeClient(), FIX["event"], COMP, "2024")   # 2024 vem do Sofascore
+    csv = tmp_path / "BRA.csv"
+    csv.write_text(
+        "Country,League,Season,Date,Time,Home,Away,HG,AG,Res,PSCH,PSCD,PSCA,AvgCH,AvgCD,AvgCA\n"
+        "Brazil,Serie A,2023,10/05/2023,20:00,Palmeiras,Santos,2,0,H,1.8,3.5,4.5,1.7,3.4,4.4\n"
+        "Brazil,Serie A,2023,17/05/2023,20:00,Santos,Avai,1,1,D,,,,2.2,3.1,3.3\n"
+        "Brazil,Serie A,2024,27/04/2024,20:00,Palmeiras,Flamengo RJ,2,1,H,2.1,3.3,3.6,2.0,3.2,3.5\n")
+    fd.load_new_league(con, "BRA", 2016, str(csv))
+    odds = con.execute("SELECT home_name, odds_home FROM silver.match_odds ORDER BY match_date").fetchall()
+    assert odds[0][1] == 1.8 and odds[1][1] == 2.2   # Pinnacle quando há; senão média
+
+    loaded = fd.load_matches(con, "BRA_A", "BRA", min_other=1)
+    assert loaded == {"2023": 2}                      # 2024 já tem fonte própria
+    pal = con.execute("SELECT home_team_id FROM silver.match WHERE source='sofascore'").fetchone()[0]
+    ids = con.execute("""SELECT home_team_id, away_team_id FROM silver.match
+                         WHERE source='football-data' ORDER BY kickoff_utc""").fetchall()
+    assert ids[0][0] == pal                           # mesmo id do Palmeiras: Elo contínuo
+    assert ids[1] == ("fdc:santos", "fdc:avai")
+    linked = con.execute("SELECT count(match_id) FROM silver.match_odds WHERE season_label='2023'")
+    assert linked.fetchone()[0] == 2
+    src = model.season_sources(con, "BRA_A").set_index("season_label")["source"].to_dict()
+    assert src == {"2023": "football-data", "2024": "sofascore"}
