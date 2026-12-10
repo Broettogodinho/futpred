@@ -24,8 +24,11 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 from futpred import analysis  # noqa: E402
 
+sys.path.insert(0, str(Path(__file__).parent))
+import style  # noqa: E402
+
 DB_PATH = Path(os.environ.get("FUTPRED_DB", ROOT / "data" / "futpred.duckdb"))
-ACCENT, NEG, NEU = "#1f6f50", "#b5473a", "#8a8f98"
+ACCENT, NEG, NEU = style.INDIGO, style.RED, style.SLATE
 
 # ------------------------------------------------------------------ dados
 @st.cache_resource
@@ -72,14 +75,12 @@ def fmt_pct(x):
     return "—" if pd.isna(x) else f"{x:.0f}%"
 
 
-def tag(text, color=ACCENT):
-    return (f"<span style='background:{color}1a;color:{color};border:1px solid {color}55;"
-            f"padding:2px 10px;border-radius:12px;margin-right:6px;font-size:0.9rem'>{text}</span>")
+tag = style.tag
 
 
 # ------------------------------------------------------------------ páginas
 def page_overview():
-    st.title("Visão geral")
+    style.hero("Visão geral", "Classificação, campeões e o tamanho da base")
     if "demo" in DB_PATH.name:
         st.info("Você está vendo a **base demo** (dados fictícios).")
     k = q("""SELECT (SELECT count(*) FROM silver.match) jogos,
@@ -106,8 +107,14 @@ def page_overview():
                    FROM gold.team_match_metrics m JOIN silver.team t USING (team_id)
                    WHERE period='ALL' AND competition_key=? AND season_label=? AND NOT is_knockout
                    GROUP BY ALL ORDER BY Pts DESC, SG DESC, GP DESC""", (comp, season))
-        tab.index = range(1, len(tab) + 1)
-        st.dataframe(tab, width="stretch", height=min(38 * len(tab) + 40, 780))
+        res = q("""SELECT t.name AS Time, kickoff_utc,
+                          CASE WHEN gols_pro > gols_contra THEN 'V'
+                               WHEN gols_pro = gols_contra THEN 'E' ELSE 'D' END AS r
+                   FROM gold.team_match_metrics m JOIN silver.team t USING (team_id)
+                   WHERE period='ALL' AND competition_key=? AND season_label=? AND NOT is_knockout
+                   ORDER BY kickoff_utc""", (comp, season))
+        form = {k: g.r.tolist()[-5:] for k, g in res.groupby("Time")}
+        st.markdown(style.standings(tab, form), unsafe_allow_html=True)
     with right:
         st.subheader("Completude dos dados")
         st.dataframe(q("""SELECT season_label AS Temporada, count(*) AS Jogos,
@@ -141,7 +148,7 @@ def radar(row: pd.Series, league: pd.DataFrame):
 
 
 def page_team():
-    st.title("Time")
+    style.hero("Time", "Desempenho, perfil tático e elenco na temporada")
     comp = pick_competition("team_comp")
     if not comp:
         return
@@ -231,7 +238,7 @@ def page_team():
 
 
 def page_player():
-    st.title("Atleta")
+    style.hero("Atleta", "Números por temporada e comparação com a liga")
     players = q("""SELECT p.player_id, p.name || coalesce(' — ' || t.name, '') AS label
                    FROM silver.player p
                    LEFT JOIN (SELECT player_id, arg_max(team_id, snapshot_date) team_id
@@ -301,7 +308,7 @@ def page_player():
 
 
 def page_coach():
-    st.title("Técnico")
+    style.hero("Técnico", "Como os times dele jogam e rendem")
     coaches = q("SELECT manager_id, tecnico, jogos FROM gold.coach_profile ORDER BY tecnico")
     if coaches.empty:
         st.warning("Nenhum técnico na base ainda (rode `pipeline managers`).")
@@ -329,7 +336,7 @@ def page_coach():
 
 
 def page_ask():
-    st.title("Pergunte aos dados")
+    style.hero("Pergunte aos dados", "Contra quem e jogando como o time rende melhor")
     comp = pick_competition("ask_comp")
     if not comp:
         return

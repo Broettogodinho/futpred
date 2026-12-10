@@ -31,6 +31,6 @@ def test_page_runs(demo_db, page, monkeypatch):
     """), default_timeout=120)
     at.run()
     assert not at.exception, at.exception
-    assert len(at.title) == 1
+    assert sum("fp-hero" in m.value for m in at.markdown) == 1  # cabeçalho da página (style.hero)
     if page == "page_ask":
         assert len(at.dataframe) >= 3  # as duas perguntas renderizam resultado

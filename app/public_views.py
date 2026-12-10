@@ -15,7 +15,9 @@ import streamlit as st
 
 ROOT = Path(__file__).resolve().parents[1]
 PUB_PATH = Path(os.environ.get("FUTPRED_PUBLIC_DB", ROOT / "data" / "publico.duckdb"))
-ACCENT, NEG, MUTED = "#1f6f50", "#b5473a", "#8a8f98"
+import style  # noqa: E402
+
+ACCENT, NEG, MUTED = style.INDIGO, style.RED, style.SLATE
 GITHUB_URL = os.environ.get("FUTPRED_GITHUB", "")
 POSICAO = {"G": "Goleiro", "D": "Defensor", "M": "Meio-campista", "F": "Atacante"}
 

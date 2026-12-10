@@ -14,6 +14,7 @@ import streamlit as st
 
 sys.path.insert(0, str(Path(__file__).parent))
 import public_views as v  # noqa: E402
+import style  # noqa: E402
 
 st.set_page_config(page_title="futpred — análise de futebol", page_icon="⚽", layout="wide")
 
@@ -30,4 +31,5 @@ pg = st.navigation([
     st.Page(v.page_ask, title="Pergunte aos dados", icon="❓", url_path="perguntas"),
     st.Page(v.page_about, title="Sobre o projeto", icon="ℹ️", url_path="sobre"),
 ])
+style.setup()
 pg.run()

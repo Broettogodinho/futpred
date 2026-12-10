@@ -12,6 +12,7 @@ from pathlib import Path
 import streamlit as st
 
 sys.path.insert(0, str(Path(__file__).parent))
+import style  # noqa: E402
 import views as v  # noqa: E402
 
 st.set_page_config(page_title="futpred", page_icon="⚽", layout="wide")
@@ -32,4 +33,5 @@ pg = st.navigation([
     st.Page(v.page_ask, title="Pergunte aos dados", icon="❓", url_path="perguntas"),
 ])
 st.sidebar.caption(f"Base: `{v.DB_PATH.name}`")
+style.setup()
 pg.run()
