@@ -16,6 +16,7 @@ competitions:
     format: league
     sofascore_ut_id: 325
     footballdata_new_league: BRA     # odds de fechamento desde 2012
+    footballdata_org_code: BSA       # football-data.org (jogos 2017+, chave grátis)
     enabled: true
 
   # ------------------------------------------------------------ Brasil

@@ -73,7 +73,8 @@ def link_odds_to_matches(con: duckdb.DuckDBPyConnection, competition_key: str,
         JOIN silver.match m ON t.team_id IN (m.home_team_id, m.away_team_id)
         WHERE m.competition_key = ?""", [competition_key]).fetchall()
     lookup = {norm(n): t for t, n in teams}
-    lookup.update(_alias_map())
+    known = {t for t, _ in teams}
+    lookup.update({k: v for k, v in _alias_map().items() if v in known})
 
     odds = con.execute("""SELECT home_name FROM silver.match_odds WHERE league=?
                           UNION SELECT away_name FROM silver.match_odds WHERE league=?""",

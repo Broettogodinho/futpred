@@ -55,8 +55,9 @@ def team_form(team_match: pd.DataFrame, windows=(5, 10)) -> pd.DataFrame:
                              [3, 1], 0)
     g = tm.groupby("team_id", group_keys=False)
     feats = tm[["match_id", "team_id"]].copy()
+    cols = [c for c in ROLL_COLS if c in tm.columns and tm[c].notna().any()]
     for w in windows:
-        for c in ROLL_COLS:
+        for c in cols:
             feats[f"{c}_m{w}"] = g[c].transform(
                 lambda s: s.shift(1).rolling(w, min_periods=max(2, w // 2)).mean())
     feats["descanso_dias"] = g["kickoff_utc"].transform(
@@ -64,17 +65,36 @@ def team_form(team_match: pd.DataFrame, windows=(5, 10)) -> pd.DataFrame:
     return feats
 
 
-def build_dataset(con, competition_key: str) -> pd.DataFrame:
+def pick_source(con, competition_key: str) -> str | None:
+    """Fonte com mais jogos finalizados (evita contar o mesmo jogo de duas fontes)."""
+    row = con.execute("""
+        SELECT source FROM silver.match
+        WHERE competition_key = ? AND status = 'finished' AND home_goals IS NOT NULL
+        GROUP BY source ORDER BY count(*) DESC, source DESC LIMIT 1""",
+                      [competition_key]).fetchone()
+    return row[0] if row else None
+
+
+def build_dataset(con, competition_key: str, source: str | None = None) -> pd.DataFrame:
+    source = source or pick_source(con, competition_key)
     matches = con.execute("""
         SELECT match_id, season_label, kickoff_utc, home_team_id, away_team_id,
                home_goals, away_goals
         FROM silver.match
-        WHERE competition_key = ? AND status = 'finished' AND home_goals IS NOT NULL
-        ORDER BY kickoff_utc""", [competition_key]).df()
+        WHERE competition_key = ? AND source = ? AND status = 'finished'
+          AND home_goals IS NOT NULL
+        ORDER BY kickoff_utc""", [competition_key, source]).df()
     tm = con.execute("""
-        SELECT match_id, team_id, kickoff_utc, gols_pro, gols_contra,
-               shots_on_target, shots_on_target_conc, big_chances, big_chances_conc
-        FROM gold.team_match WHERE competition_key = ?""", [competition_key]).df()
+        SELECT t.match_id, t.team_id, t.kickoff_utc, t.gols_pro, t.gols_contra,
+               t.shots_on_target, t.shots_on_target_conc, t.big_chances, t.big_chances_conc
+        FROM gold.team_match t JOIN silver.match m USING (match_id)
+        WHERE t.competition_key = ? AND m.source = ?""", [competition_key, source]).df()
+    if tm.empty:  # fonte sem estatísticas de time: forma só com gols e pontos
+        h = matches.assign(team_id=matches.home_team_id, gols_pro=matches.home_goals,
+                           gols_contra=matches.away_goals)
+        a = matches.assign(team_id=matches.away_team_id, gols_pro=matches.away_goals,
+                           gols_contra=matches.home_goals)
+        tm = pd.concat([h, a])[["match_id", "team_id", "kickoff_utc", "gols_pro", "gols_contra"]]
 
     df = add_elo(matches)
     form = team_form(tm)
@@ -114,8 +134,9 @@ def _score(y, P) -> dict:
             "n": len(y)}
 
 
-def run_backtest(con, competition_key: str, test_seasons: int = 2, verbose=True):
-    df = build_dataset(con, competition_key)
+def run_backtest(con, competition_key: str, test_seasons: int = 2, verbose=True,
+                 source: str | None = None):
+    df = build_dataset(con, competition_key, source)
     feat_cols = ["elo_diff"] + [c for c in df.columns if c.startswith("d_")]
     seasons = sorted(df.season_label.unique(), key=lambda s: str(s))
     if len(seasons) <= test_seasons:

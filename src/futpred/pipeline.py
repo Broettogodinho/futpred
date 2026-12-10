@@ -190,16 +190,30 @@ def cmd_odds(con, cfg, args):
         sys.exit(f"{comp['key']} sem footballdata_new_league no YAML.")
     n = fd.load_new_league(con, code, cfg["first_season"], args.csv)
     linked, unmatched = fd.link_odds_to_matches(con, comp["key"], code)
-    print(f"{n} jogos com odds, {linked} casados com a base Sofascore")
+    print(f"{n} jogos com odds, {linked} casados com a base de jogos")
     if unmatched:
         print("Times sem correspondência (adicione em config/team_aliases.csv):")
         for name in unmatched:
             print("  ", name)
 
 
+def cmd_fdorg(con, cfg, args):
+    from .sources import footballdata_org as fdo
+    comp = cfg["by_key"][args.competition]
+    code = comp.get("footballdata_org_code")
+    if not code:
+        sys.exit(f"{comp['key']} sem footballdata_org_code no YAML.")
+    client = fdo.FootballDataOrgClient(con)
+    res = fdo.ingest(con, client, comp["key"], code, args.seasons, cfg["first_season"])
+    for season, n in res.items():
+        print(f"[{comp['key']} {season}] {n} jogos" + ("" if n else " (indisponível no plano)"),
+              flush=True)
+
+
 def cmd_model(con, cfg, args):
     from . import model
-    model.run_backtest(con, args.competition, test_seasons=args.test_seasons)
+    model.run_backtest(con, args.competition, test_seasons=args.test_seasons,
+                       source=args.source)
 
 
 def cmd_status(con, cfg, args):
@@ -234,7 +248,11 @@ def main(argv=None):
     s.add_argument("--rodada"); s.add_argument("--rodadas", nargs="*")
     s.add_argument("--top", type=int, default=20)
     s = sub.add_parser("odds"); s.add_argument("competition"); s.add_argument("--csv")
+    s = sub.add_parser("fdorg", help="jogos via football-data.org (chave no .env)")
+    s.add_argument("competition"); s.add_argument("--seasons", nargs="*")
     s = sub.add_parser("model"); s.add_argument("competition")
+    s.add_argument("--source", default=None,
+                   help="fonte dos jogos (sofascore | football-data.org); padrão: a mais completa")
     s.add_argument("--test-seasons", type=int, default=2)
     sub.add_parser("status")
 
