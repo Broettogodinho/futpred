@@ -15,6 +15,7 @@ dependencies = [
 
 [project.optional-dependencies]
 site = ["streamlit>=1.50", "plotly>=5"]
+publish = ["psycopg[binary]>=3.2"]
 dev = ["pytest", "streamlit>=1.50", "plotly>=5"]
 
 [build-system]
