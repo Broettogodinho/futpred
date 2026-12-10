@@ -63,6 +63,11 @@ def pick_competition(key="comp"):
     return st.selectbox("Competição", list(labels), format_func=labels.get, key=key)
 
 
+def n0(x) -> int:
+    """Inteiro tolerante a NULL/NaN (`NaN or 0` não funciona: NaN é verdadeiro)."""
+    return 0 if x is None or pd.isna(x) else int(x)
+
+
 def fmt_pct(x):
     return "—" if pd.isna(x) else f"{x:.0f}%"
 
@@ -157,25 +162,31 @@ def page_team():
     r = ts.iloc[0]
     me = sty[sty.team_id == tid].iloc[0]
 
-    m = st.columns(6)
+    has_stats = pd.notna(r.chutes)  # fontes só de resultado não trazem estatísticas
+    m = st.columns(6 if has_stats else 4)
     m[0].metric("Jogos", int(r.jogos))
     m[1].metric("Aproveitamento", fmt_pct(100 * me.pontos_por_jogo / 3))
-    m[2].metric("Gols marcados", int(r.gols_marcados),
-                f"{int(r.gols_casa or 0)} casa / {int(r.gols_fora or 0)} fora",
+    m[2].metric("Gols marcados", n0(r.gols_marcados),
+                f"{n0(r.gols_casa)} casa / {n0(r.gols_fora)} fora",
                 delta_color="off", delta_arrow="off")
-    m[3].metric("Gols sofridos", int(r.gols_sofridos))
-    m[4].metric("Chances claras", f"{int(r.chances_claras or 0)} / {int(r.chances_claras_concedidas or 0)}",
-                "a favor / contra", delta_color="off", delta_arrow="off")
-    m[5].metric("Escanteios", f"{int(r.escanteios_a_favor or 0)} / {int(r.escanteios_contra or 0)}",
-                "a favor / contra", delta_color="off", delta_arrow="off")
+    m[3].metric("Gols sofridos", n0(r.gols_sofridos))
+    if has_stats:
+        m[4].metric("Chances claras", f"{n0(r.chances_claras)} / {n0(r.chances_claras_concedidas)}",
+                    "a favor / contra", delta_color="off", delta_arrow="off")
+        m[5].metric("Escanteios", f"{n0(r.escanteios_a_favor)} / {n0(r.escanteios_contra)}",
+                    "a favor / contra", delta_color="off", delta_arrow="off")
 
     left, right = st.columns([2, 3])
     with left:
         st.subheader("Perfil tático")
-        st.markdown(tag(me.formacao_mais_usada or "?") + tag(f"Construção: {me.construcao}") +
-                    "<br><br>" + tag(f"Defesa: {me.defesa}") + tag(f"Largura: {me.largura}") +
-                    (tag("Time fechado", NEG) if me.fechado else ""), unsafe_allow_html=True)
-        st.plotly_chart(radar(me, sty), width="stretch")
+        if not has_stats:
+            st.info("O perfil tático precisa de estatísticas por jogo (posse, passes, desarmes), "
+                    "que a fonte desta temporada não traz.")
+        else:
+            st.markdown(tag(me.formacao_mais_usada or "?") + tag(f"Construção: {me.construcao}") +
+                        "<br><br>" + tag(f"Defesa: {me.defesa}") + tag(f"Largura: {me.largura}") +
+                        (tag("Time fechado", NEG) if me.fechado else ""), unsafe_allow_html=True)
+            st.plotly_chart(radar(me, sty), width="stretch")
     with right:
         st.subheader("Pontos acumulados")
         pts = q("""SELECT kickoff_utc::DATE AS data, pontos, is_home FROM gold.team_match_metrics
@@ -188,12 +199,14 @@ def page_team():
         fig.update_traces(line_color=ACCENT)
         fig.update_layout(height=300, margin=dict(l=10, r=10, t=10, b=10))
         st.plotly_chart(fig, width="stretch")
-        detail = pd.DataFrame({
-            "": ["Chutes", "Chutes a gol", "Faltas", "Impedimentos", "Pênaltis"],
-            "A favor": [r.chutes, r.chutes_a_gol, r.faltas_sofridas, r.impedimentos_provocados, r.penaltis_a_favor],
-            "Contra / cometidos": [r.chutes_concedidos, r.chutes_a_gol_concedidos, r.faltas_cometidas,
-                                   r.impedimentos_cometidos, r.penaltis_contra]})
-        st.dataframe(detail, hide_index=True, width="stretch")
+        if has_stats:
+            detail = pd.DataFrame({
+                "": ["Chutes", "Chutes a gol", "Faltas", "Impedimentos", "Pênaltis"],
+                "A favor": [r.chutes, r.chutes_a_gol, r.faltas_sofridas, r.impedimentos_provocados,
+                            r.penaltis_a_favor],
+                "Contra / cometidos": [r.chutes_concedidos, r.chutes_a_gol_concedidos, r.faltas_cometidas,
+                                       r.impedimentos_cometidos, r.penaltis_contra]})
+            st.dataframe(detail, hide_index=True, width="stretch")
 
     st.subheader("Elenco na temporada")
     squad = q("""SELECT ps.player_id, ps.name AS Atleta, p.position_main AS Pos, ps.jogos AS J,
@@ -205,7 +218,10 @@ def page_team():
                  LEFT JOIN gold.player_loan_status l USING (player_id)
                  WHERE ps.team_id=? AND ps.competition_key=? AND ps.season_label=?
                  ORDER BY Min DESC""", (tid, comp, season))
-    st.dataframe(squad.drop(columns="player_id"), hide_index=True, width="stretch")
+    if squad.empty:
+        st.info("Sem estatísticas de atletas para esta temporada ainda.")
+    else:
+        st.dataframe(squad.drop(columns="player_id"), hide_index=True, width="stretch")
 
     lent = q("""SELECT name AS Atleta, clube_atual AS "Emprestado para", desde AS Desde
                 FROM gold.player_loan_status WHERE emprestado AND from_team_id = ?""", (tid,))
@@ -324,6 +340,9 @@ def page_ask():
     mando_lbl = c[1].radio("Mando", ["Casa", "Fora", "Todos"], horizontal=True)
     mando = {"Casa": "casa", "Fora": "fora", "Todos": None}[mando_lbl]
     temps = c[2].multiselect("Temporadas", seasons(comp), placeholder="Todas")
+    if not team:
+        st.info("Nenhum time com jogos nessa competição ainda.")
+        return
     con = cur()
 
     tab1, tab2 = st.tabs(["Como se porta contra cada estilo de adversário?",

@@ -40,18 +40,30 @@ GROUP BY ALL;
 
 -- Linha "time x jogo x período" com estatísticas a favor E contra
 CREATE OR REPLACE VIEW gold.team_match_period AS
+-- Parte dos JOGOS (todo jogo com placar tem linha 'ALL', mesmo sem estatísticas,
+-- ex.: fontes só de resultado); estatísticas entram por LEFT JOIN quando existem.
+-- Linhas '1ST'/'2ND' só aparecem para jogos com estatísticas por tempo.
+WITH sides AS (
+    SELECT m.*, s.is_home, p.period,
+           CASE WHEN s.is_home THEN m.home_team_id ELSE m.away_team_id END AS team_id,
+           CASE WHEN s.is_home THEN m.away_team_id ELSE m.home_team_id END AS opponent_id
+    FROM silver.match m
+    CROSS JOIN (VALUES (TRUE), (FALSE)) s(is_home)
+    CROSS JOIN (VALUES ('ALL'), ('1ST'), ('2ND')) p(period)
+    WHERE m.home_goals IS NOT NULL
+)
 SELECT
-    m.match_id, t.period, m.competition_key, m.season_label, m.kickoff_utc, m.is_knockout,
-    t.team_id, t.is_home,
-    o.team_id AS opponent_id,
-    CASE WHEN t.is_home THEN m.home_formation  ELSE m.away_formation  END AS formacao,
-    CASE WHEN t.is_home THEN m.away_formation  ELSE m.home_formation  END AS formacao_adv,
-    CASE WHEN t.is_home THEN m.home_manager_id ELSE m.away_manager_id END AS manager_id,
-    CASE WHEN t.is_home THEN m.away_manager_id ELSE m.home_manager_id END AS manager_adv_id,
-    CASE WHEN t.is_home THEN m.home_goals ELSE m.away_goals END AS gols_pro,
-    CASE WHEN t.is_home THEN m.away_goals ELSE m.home_goals END AS gols_contra,
-    CASE WHEN t.is_home THEN m.home_goals_ht ELSE m.away_goals_ht END AS gols_pro_1t,
-    CASE WHEN t.is_home THEN m.away_goals_ht ELSE m.home_goals_ht END AS gols_contra_1t,
+    m.match_id, m.period, m.competition_key, m.season_label, m.kickoff_utc, m.is_knockout,
+    m.team_id, m.is_home,
+    m.opponent_id,
+    CASE WHEN m.is_home THEN m.home_formation  ELSE m.away_formation  END AS formacao,
+    CASE WHEN m.is_home THEN m.away_formation  ELSE m.home_formation  END AS formacao_adv,
+    CASE WHEN m.is_home THEN m.home_manager_id ELSE m.away_manager_id END AS manager_id,
+    CASE WHEN m.is_home THEN m.away_manager_id ELSE m.home_manager_id END AS manager_adv_id,
+    CASE WHEN m.is_home THEN m.home_goals ELSE m.away_goals END AS gols_pro,
+    CASE WHEN m.is_home THEN m.away_goals ELSE m.home_goals END AS gols_contra,
+    CASE WHEN m.is_home THEN m.home_goals_ht ELSE m.away_goals_ht END AS gols_pro_1t,
+    CASE WHEN m.is_home THEN m.away_goals_ht ELSE m.home_goals_ht END AS gols_contra_1t,
     t.possession_pct, t.shots, t.shots_on_target, t.big_chances, t.corners,
     t.fouls, t.offsides, t.passes, t.passes_accurate, t.long_balls, t.crosses,
     t.tackles, t.interceptions, t.expected_goals,
@@ -65,10 +77,12 @@ SELECT
     o.passes           AS passes_opp,
     o.expected_goals   AS xg_conc,
     o.penalties_scored + o.penalties_missed AS penaltis_contra
-FROM silver.match m
-JOIN silver.team_match_stats t ON t.match_id = m.match_id
-JOIN silver.team_match_stats o ON o.match_id = m.match_id AND o.team_id <> t.team_id
-                              AND o.period = t.period;
+FROM sides m
+LEFT JOIN silver.team_match_stats t
+       ON t.match_id = m.match_id AND t.team_id = m.team_id AND t.period = m.period
+LEFT JOIN silver.team_match_stats o
+       ON o.match_id = m.match_id AND o.team_id = m.opponent_id AND o.period = m.period
+WHERE m.period = 'ALL' OR t.match_id IS NOT NULL;
 
 -- Jogo inteiro (o que a maioria das análises usa)
 CREATE OR REPLACE VIEW gold.team_match AS
