@@ -10,8 +10,8 @@ Carrega para o silver, só o que toca o Brasileirão:
 - silver.player_snapshot: histórico de valor de mercado + foto atual (contrato, empresário);
 - silver.player_transfer: transferências (valor 0 = livre OU empréstimo: o dataset não separa).
 
-Uso privado: valor de mercado e empresário são dado bruto de terceiros e nunca vão
-para o site público (export.PUBLIC não inclui nada disto).
+Site público: só análises derivadas (valor do elenco, desempenho x valor...) com crédito
+"valores de mercado: Transfermarkt"; nunca a tabela bruta nem empresários (KAN-72).
 
     python -m futpred.sources.transfermarkt            # baixa (se preciso) e carrega
     python -m futpred.sources.transfermarkt --dir PASTA  # CSVs já extraídos
