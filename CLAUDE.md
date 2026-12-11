@@ -26,6 +26,8 @@ Perguntas-alvo: "contra times fechados, na liga, em casa, como o Corinthians ren
   `python -m futpred.sources.transfermarkt` → valor de mercado, contrato, empresário e transferências
   (`silver.player_snapshot`/`player_transfer`, atletas `tm:<id>`); clubes casados pelos jogos. No site: só análises derivadas com crédito à fonte, sem tabela bruta nem empresários (KAN-72).
 - `pipeline.py` — CLI: `discover`, `ingest`, `players`, `managers`, `odds`, `model`, `pergunta`, `fantasy`, `status`.
+- `valuation.py` — valor futpred: modelo (idade, posição, clube, minutos/gols 12m) combinado com o último valor
+  do Transfermarkt pela incerteza de cada um → `gold.player_value`. `python -m futpred.valuation`.
 - `model.py` (Elo + forma, logística multinomial, backtest log loss/Brier), `scoreline.py` (placar Dixon-Coles),
   `analysis.py` (perguntas).
 - Camadas: bronze = cru; **silver = conformado** (1 jogo real = 1 linha, views intermediárias em `silver.*`);

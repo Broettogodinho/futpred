@@ -26,6 +26,18 @@ FROM bronze.raw_payload r,
 WHERE r.source = 'football-data.org' AND r.status_code = 200
   AND r.endpoint LIKE '%/matches?%';
 
+-- Participação por jogo, fonte única: API-Football (scouts completos) + Transfermarkt
+-- (só minutos/gols). Um atleta pode ter ids diferentes por fonte até existir player_xref (KAN-25).
+CREATE OR REPLACE VIEW silver.player_appearance AS
+SELECT s.match_id, s.player_id, s.team_id, m.kickoff_utc::DATE AS match_date, m.competition_key,
+       s.is_starter, s.minutes, s.goals, s.assists, s.yellow_cards, s.red_cards,
+       split_part(s.player_id, ':', 1) AS source                -- prefixo do id = fonte
+FROM silver.player_match_stats s JOIN silver.match m USING (match_id)
+UNION ALL
+SELECT t.match_id, t.player_id, t.team_id, m.kickoff_utc::DATE, m.competition_key,
+       t.is_starter, t.minutes, t.goals, t.assists, t.yellow_cards, t.red_cards, 'transfermarkt'
+FROM silver.tm_player_match t JOIN silver.match m USING (match_id);
+
 -- Gold: agregados por temporada (o que o site mostra)
 
 CREATE OR REPLACE VIEW silver.player_season AS

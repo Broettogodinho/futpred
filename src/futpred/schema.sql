@@ -224,6 +224,23 @@ CREATE TABLE IF NOT EXISTS silver.player_match_stats (
     PRIMARY KEY (match_id, player_id)
 );
 
+-- Participação por jogo vinda do Transfermarkt (escalação + eventos): só minutos/gols/cartões.
+-- Fica fora de player_match_stats para não entrar nos percentis de scouts; junta-se à
+-- API-Football na view silver.player_appearance (views.sql).
+CREATE TABLE IF NOT EXISTS silver.tm_player_match (
+    match_id      VARCHAR,
+    player_id     VARCHAR,                  -- 'tm:<id>'
+    team_id       VARCHAR,
+    is_starter    BOOLEAN,
+    minutes       INTEGER,                  -- 90 ou minuto da substituição (acréscimos ignorados)
+    position      VARCHAR,
+    goals         INTEGER,
+    assists       INTEGER,
+    yellow_cards  INTEGER,
+    red_cards     INTEGER,
+    PRIMARY KEY (match_id, player_id)
+);
+
 -- Ausências por jogo (lesão / suspensão) — base para "jogos perdidos"
 CREATE TABLE IF NOT EXISTS silver.match_absence (
     match_id   VARCHAR,

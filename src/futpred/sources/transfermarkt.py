@@ -8,7 +8,8 @@ Carrega para o silver, só o que toca o Brasileirão:
   jogos (mesma data ±1 dia e mesmo placar), sem depender de nome;
 - silver.player ('tm:<id>'): dados pessoais e posição;
 - silver.player_snapshot: histórico de valor de mercado + foto atual (contrato, empresário);
-- silver.player_transfer: transferências (valor 0 = livre OU empréstimo: o dataset não separa).
+- silver.player_transfer: transferências (valor 0 = livre OU empréstimo: o dataset não separa);
+- silver.tm_player_match: titular, minutos, gols, assistências e cartões por jogo (2025+).
 
 Site público: só análises derivadas (valor do elenco, desempenho x valor...) com crédito
 "valores de mercado: Transfermarkt"; nunca a tabela bruta nem empresários (KAN-72).
@@ -180,6 +181,9 @@ def load(con: duckdb.DuckDBPyConnection, csv_dir: Path, tm_competition: str = "B
         GROUP BY t.player_id, t.transfer_date, 6
     """)
 
+    # 5. participação por jogo (escalação + eventos), ligada ao nosso match_id
+    n_app = _load_appearances(con, csv_dir, tm_competition, competition_key)
+
     stats = {
         "as_of": str(as_of),
         "clubes_casados": con.execute("SELECT count(*) FROM tm_club_map").fetchone()[0],
@@ -189,6 +193,7 @@ def load(con: duckdb.DuckDBPyConnection, csv_dir: Path, tm_competition: str = "B
         "atletas": con.execute("SELECT count(*) FROM silver.player WHERE player_id LIKE 'tm:%'").fetchone()[0],
         "snapshots": con.execute("SELECT count(*) FROM silver.player_snapshot WHERE source=?", [SOURCE]).fetchone()[0],
         "transferencias": con.execute("SELECT count(*) FROM silver.player_transfer WHERE source=?", [SOURCE]).fetchone()[0],
+        "participacoes": n_app,
     }
     if verbose:
         for k, v in stats.items():
@@ -200,6 +205,62 @@ def load(con: duckdb.DuckDBPyConnection, csv_dir: Path, tm_competition: str = "B
         if sem:
             print("  clubes sem par:", ", ".join(r[0] for r in sem))
     return stats
+
+
+def _load_appearances(con: duckdb.DuckDBPyConnection, csv_dir: Path, tm_competition: str,
+                      competition_key: str) -> int:
+    """silver.tm_player_match: titular/reserva pela escalação; minutos pelas substituições
+    (titular sai no minuto da troca, reserva entra e joga até 90); gols, assistências e
+    cartões pelos eventos. Exige tm_club_map (clubes já casados)."""
+    try:
+        lineups, events = _find(csv_dir, "game_lineups"), _find(csv_dir, "game_events")
+    except FileNotFoundError:
+        return 0
+    con.execute(f"""
+        CREATE OR REPLACE TEMP TABLE tm_game_match AS
+        SELECT g.game_id, any_value(m.match_id) AS match_id
+        FROM tm_games g
+        JOIN tm_club_map h ON h.tm = g.home_club_id
+        JOIN tm_club_map a ON a.tm = g.away_club_id
+        JOIN silver.match m ON m.competition_key = '{competition_key}'
+         AND m.home_team_id = h.team_id AND m.away_team_id = a.team_id
+         AND abs(date_diff('day', CAST(m.kickoff_utc AS DATE), g.date)) <= 1
+        WHERE g.competition_id = '{tm_competition}'
+        GROUP BY g.game_id
+    """)
+    con.execute("DELETE FROM silver.tm_player_match")
+    con.execute(f"""
+        INSERT INTO silver.tm_player_match
+        WITH lu AS (
+            SELECT gm.match_id, l.game_id, l.player_id, l.club_id,
+                   l.type = 'starting_lineup' AS st, any_value(l.position) AS position
+            FROM read_csv_auto('{lineups}', header=true) l JOIN tm_game_match gm USING (game_id)
+            GROUP BY ALL
+        ), ev AS (
+            SELECT e.* FROM read_csv_auto('{events}', header=true) e
+            WHERE e.game_id IN (SELECT game_id FROM tm_game_match)
+        ),
+        sai AS (SELECT game_id, player_id, min(minute) m FROM ev WHERE type = 'Substitutions' GROUP BY ALL),
+        entra AS (SELECT game_id, player_in_id AS player_id, min(minute) m FROM ev
+                  WHERE type = 'Substitutions' AND player_in_id IS NOT NULL GROUP BY ALL),
+        gol AS (SELECT game_id, player_id, count(*) n FROM ev WHERE type = 'Goals' GROUP BY ALL),
+        ast AS (SELECT game_id, player_assist_id AS player_id, count(*) n FROM ev
+                WHERE type = 'Goals' AND player_assist_id IS NOT NULL GROUP BY ALL),
+        cart AS (SELECT game_id, player_id,
+                        count(*) FILTER (WHERE description ILIKE '%yellow%' AND description NOT ILIKE '%second yellow%') am,
+                        count(*) FILTER (WHERE description ILIKE '%red%') vm
+                 FROM ev WHERE type = 'Cards' GROUP BY ALL)
+        SELECT lu.match_id, 'tm:' || lu.player_id, coalesce(cm.team_id, 'tm:' || lu.club_id), lu.st,
+               CASE WHEN lu.st THEN coalesce(least(sai.m, 90), 90)
+                    WHEN entra.m IS NOT NULL THEN greatest(90 - entra.m, 1) ELSE 0 END,
+               lu.position, coalesce(gol.n, 0), coalesce(ast.n, 0), coalesce(cart.am, 0), coalesce(cart.vm, 0)
+        FROM lu
+        LEFT JOIN tm_club_map cm ON cm.tm = lu.club_id
+        LEFT JOIN sai USING (game_id, player_id) LEFT JOIN entra USING (game_id, player_id)
+        LEFT JOIN gol USING (game_id, player_id) LEFT JOIN ast USING (game_id, player_id)
+        LEFT JOIN cart USING (game_id, player_id)
+    """)
+    return con.execute("SELECT count(*) FROM silver.tm_player_match").fetchone()[0]
 
 
 def main(argv: list[str] | None = None) -> None:
