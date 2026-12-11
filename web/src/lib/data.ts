@@ -93,3 +93,43 @@ export function positions(rows: StandingRow[]): Map<string, number> {
   }
   return pos;
 }
+
+// ------------------------------------------------------------ confronto
+export type Strength = {
+  team_id: string; ataque: number; defesa: number;
+  gols_marcados_esp: number; gols_sofridos_esp: number;
+};
+export type ScoreParams = { base: number; mando: number; rho: number; ajustado_ate: string };
+export type Halves = {
+  temporada: string; team_id: string; mando: "casa" | "fora" | "todos"; jogos: number;
+  gols_pro_1t: number; gols_pro_2t: number; gols_contra_1t: number; gols_contra_2t: number;
+  vencendo_intervalo: number; pct_segurou_vitoria: number | null;
+  perdendo_intervalo: number; pct_reagiu: number | null; viradas: number;
+  empatando_intervalo: number; pts_apos_empate_intervalo: number | null;
+};
+export type H2H = { time_a: string; time_b: string; jogos: number; vitorias_a: number; empates: number; vitorias_b: number; desde: string };
+
+export async function getStrengths(): Promise<Strength[]> {
+  "use cache";
+  cacheLife("hours");
+  return rest<Strength>("pub_team_strength", "select=team_id,ataque,defesa,gols_marcados_esp,gols_sofridos_esp");
+}
+
+export async function getScoreParams(): Promise<ScoreParams> {
+  "use cache";
+  cacheLife("hours");
+  const rows = await rest<ScoreParams>("pub_scoreline_params", "select=base,mando,rho,ajustado_ate");
+  return rows[0];
+}
+
+export async function getHalves(temporada: string): Promise<Halves[]> {
+  "use cache";
+  cacheLife("hours");
+  return rest<Halves>("pub_team_halves", `select=*&temporada=eq.${encodeURIComponent(temporada)}`);
+}
+
+export async function getH2H(): Promise<H2H[]> {
+  "use cache";
+  cacheLife("hours");
+  return rest<H2H>("pub_head_to_head", "select=time_a,time_b,jogos,vitorias_a,empates,vitorias_b,desde");
+}

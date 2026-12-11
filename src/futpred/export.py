@@ -102,7 +102,8 @@ def _tables(src: duckdb.DuckDBPyConnection) -> dict[str, str]:
                round(100 * percent_rank() OVER (PARTITION BY competition_key, season_label ORDER BY posse))  AS pct_posse,
                round(100 * percent_rank() OVER (PARTITION BY competition_key, season_label ORDER BY chutes)) AS pct_chutes,
                round(100 * percent_rank() OVER (PARTITION BY competition_key, season_label ORDER BY chutes_concedidos DESC)) AS pct_defesa_chutes
-        FROM gold.team_season_style"""
+        FROM gold.team_season_style
+        WHERE posse IS NOT NULL  -- temporada sem estatística: sem perfil (não 0/100 inventado)"""
     t["coach_profile"] = """
         SELECT manager_id, tecnico, jogos, clubes, formacao_mais_usada, construcao_tipica,
                defesa_tipica, largura_tipica, pontos_por_jogo,
@@ -131,7 +132,7 @@ def _tables(src: duckdb.DuckDBPyConnection) -> dict[str, str]:
               {{'dimensao': 'Construção do adversário', 'perfil_adversario': o.construcao}}
             ], recursive := true)) d
         WHERE s.period = 'ALL' AND NOT s.is_knockout AND {MANDO_OK}
-          AND d.perfil_adversario IS NOT NULL
+          AND o.posse IS NOT NULL AND d.perfil_adversario IS NOT NULL
         GROUP BY ALL"""
     # pergunta 2: desempenho pelo PRÓPRIO estilo (1º tempo ou jogo todo)
     t["answer_own_style"] = f"""
@@ -182,6 +183,54 @@ def _tables(src: duckdb.DuckDBPyConnection) -> dict[str, str]:
         SELECT player_id, name, competition_key, season_label, posicao, team_id, minutos, jogos,
                {pct}
         FROM base"""
+    # comportamento por tempo de jogo (só resultados: placar do intervalo e final)
+    t["team_halves"] = """
+        WITH s AS (
+            SELECT m.competition_key, m.season_label, t.team_id, t.is_home,
+                   t.gp, t.gc, t.gp1, t.gc1,
+                   CASE WHEN t.gp > t.gc THEN 3 WHEN t.gp = t.gc THEN 1 ELSE 0 END AS pts,
+                   CASE WHEN t.gp1 > t.gc1 THEN 'Vencendo' WHEN t.gp1 < t.gc1 THEN 'Perdendo'
+                        ELSE 'Empatando' END AS intervalo
+            FROM silver.match m
+            CROSS JOIN LATERAL (SELECT unnest([
+                {'team_id': m.home_team_id, 'is_home': true,  'gp': m.home_goals, 'gc': m.away_goals,
+                 'gp1': m.home_goals_ht, 'gc1': m.away_goals_ht},
+                {'team_id': m.away_team_id, 'is_home': false, 'gp': m.away_goals, 'gc': m.home_goals,
+                 'gp1': m.away_goals_ht, 'gc1': m.home_goals_ht}], recursive := true)) t
+            WHERE m.status = 'finished' AND m.home_goals_ht IS NOT NULL AND NOT coalesce(m.is_knockout, false)
+        )
+        SELECT competition_key, tp.temporada, team_id, md.mando,
+               count(*) AS jogos,
+               round(avg(gp1), 2) AS gols_pro_1t, round(avg(gp - gp1), 2) AS gols_pro_2t,
+               round(avg(gc1), 2) AS gols_contra_1t, round(avg(gc - gc1), 2) AS gols_contra_2t,
+               count(*) FILTER (WHERE intervalo = 'Vencendo') AS vencendo_intervalo,
+               round(100 * avg((pts = 3)::INT) FILTER (WHERE intervalo = 'Vencendo'), 1) AS pct_segurou_vitoria,
+               count(*) FILTER (WHERE intervalo = 'Perdendo') AS perdendo_intervalo,
+               round(100 * avg((pts >= 1)::INT) FILTER (WHERE intervalo = 'Perdendo'), 1) AS pct_reagiu,
+               count(*) FILTER (WHERE intervalo = 'Perdendo' AND pts = 3) AS viradas,
+               count(*) FILTER (WHERE intervalo = 'Empatando') AS empatando_intervalo,
+               round(avg(pts) FILTER (WHERE intervalo = 'Empatando'), 2) AS pts_apos_empate_intervalo
+        FROM s
+        CROSS JOIN (VALUES ('casa'), ('fora'), ('todos')) AS md(mando)
+        CROSS JOIN LATERAL (SELECT unnest([s.season_label, 'Todas']) AS temporada) tp
+        WHERE md.mando = 'todos' OR (md.mando = 'casa') = s.is_home
+        GROUP BY ALL"""
+    # confronto direto: resumo derivado (contagens), não a lista de jogos
+    t["head_to_head"] = """
+        SELECT competition_key, least(home_team_id, away_team_id) AS time_a,
+               greatest(home_team_id, away_team_id) AS time_b, count(*) AS jogos,
+               count(*) FILTER (WHERE (home_goals > away_goals AND home_team_id < away_team_id)
+                                   OR (away_goals > home_goals AND away_team_id < home_team_id)) AS vitorias_a,
+               count(*) FILTER (WHERE home_goals = away_goals) AS empates,
+               count(*) FILTER (WHERE (home_goals > away_goals AND home_team_id > away_team_id)
+                                   OR (away_goals > home_goals AND away_team_id > home_team_id)) AS vitorias_b,
+               min(season_label) AS desde
+        FROM silver.match WHERE status = 'finished' AND home_goals IS NOT NULL
+        GROUP BY ALL"""
+    for gold_t in ("team_strength", "scoreline_params"):
+        if src.execute("""SELECT count(*) FROM information_schema.tables
+                          WHERE table_schema='gold' AND table_name=?""", [gold_t]).fetchone()[0]:
+            t[gold_t] = f"SELECT * FROM gold.{gold_t}"
     has_backtest = src.execute("""SELECT count(*) FROM information_schema.tables
                                   WHERE table_schema='gold' AND table_name='backtest_predictions'""").fetchone()[0]
     if has_backtest:

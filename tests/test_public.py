@@ -21,6 +21,7 @@ ALLOWED_TABLES = {
     "competition", "season", "team", "standings", "titles", "points_curve", "team_profile",
     "coach_profile", "coach_by_club", "answer_vs_style", "answer_own_style",
     "answer_score_state", "player_percentiles", "model_predictions", "meta",
+    "team_halves", "head_to_head", "team_strength", "scoreline_params",
 }
 
 

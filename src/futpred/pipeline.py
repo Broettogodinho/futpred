@@ -216,9 +216,14 @@ def cmd_fdorg(con, cfg, args):
 
 
 def cmd_model(con, cfg, args):
-    from . import model
+    from . import model, scoreline
     model.run_backtest(con, args.competition, test_seasons=args.test_seasons,
                        source=args.source)
+    print("\n--- Modelo de placar (Dixon-Coles) ---")
+    scoreline.run_backtest(con, args.competition, test_seasons=args.test_seasons,
+                           source=args.source)
+    scoreline.current_strengths(con, args.competition, source=args.source)
+    print("Forças atuais em gold.team_strength.")
 
 
 def cmd_status(con, cfg, args):

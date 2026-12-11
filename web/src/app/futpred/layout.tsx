@@ -9,6 +9,7 @@ export const metadata: Metadata = {
 const NAV = [
   { href: "/futpred", label: "Início" },
   { href: "/futpred/temporadas", label: "Temporadas" },
+  { href: "/futpred/confronto", label: "Confronto" },
   { href: "/futpred/previsoes", label: "Modelo" },
   { href: "/futpred/sobre", label: "Sobre" },
 ];
