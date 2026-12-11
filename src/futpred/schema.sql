@@ -57,6 +57,13 @@ CREATE TABLE IF NOT EXISTS silver.team (
     footballdata_name VARCHAR              -- nome usado no football-data.co.uk
 );
 
+CREATE TABLE IF NOT EXISTS silver.team_xref (
+    source          VARCHAR,   -- 'api-football'
+    source_team_id  BIGINT,    -- id do time na API-Football
+    team_id         VARCHAR,   -- id interno já usado em silver.match (fdo:... / fdc:...)
+    PRIMARY KEY (source, source_team_id, team_id)
+);
+
 -- 1. Dados pessoais (snapshot: guarda histórico de valor/contrato/clube)
 CREATE TABLE IF NOT EXISTS silver.player (
     player_id          VARCHAR PRIMARY KEY, -- 'sofa:12345'
@@ -179,6 +186,11 @@ CREATE TABLE IF NOT EXISTS silver.team_match_stats (
     penalties_missed    INTEGER,
     PRIMARY KEY (match_id, team_id, period)
 );
+
+ALTER TABLE silver.team_match_stats ADD COLUMN IF NOT EXISTS shots_inside_box INTEGER;
+ALTER TABLE silver.team_match_stats ADD COLUMN IF NOT EXISTS shots_outside_box INTEGER;
+ALTER TABLE silver.team_match_stats ADD COLUMN IF NOT EXISTS shots_blocked INTEGER;
+ALTER TABLE silver.team_match_stats ADD COLUMN IF NOT EXISTS gk_saves INTEGER;
 
 -- 2. Dados de jogo do atleta (1 linha por atleta por jogo)
 CREATE TABLE IF NOT EXISTS silver.player_match_stats (

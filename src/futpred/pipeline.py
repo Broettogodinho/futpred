@@ -215,6 +215,28 @@ def cmd_fdorg(con, cfg, args):
               flush=True)
 
 
+def cmd_apif(con, cfg, args):
+    from .sources import api_football as apif
+    comp = cfg["by_key"][args.competition]
+    league_id = comp.get("api_football_league")
+    if not league_id:
+        sys.exit(f"{comp['key']} sem api_football_league no YAML.")
+    client = apif.ApiFootballClient(con)
+    res = apif.ingest(con, client, comp["key"], int(league_id), args.seasons)
+    print(
+        f"[{comp['key']}] casados={res['matched']} atualizados={res['updated']} "
+        f"sem_par={res['unmatched']} requisicoes={res['requests_used']}"
+        + (f" (dia: {res['daily_used']}/{res['daily_limit']})" if res["daily_used"] is not None else "")
+    )
+    if res["blocked_seasons"]:
+        for s, msg in res["blocked_seasons"].items():
+            print(f"  temporada {s} bloqueada/erro: {msg}")
+    if res["quota_stopped"]:
+        print("  parado por limite diário de segurança (rode novamente amanhã; o cache em bronze continua).")
+    if res["unmatched"]:
+        print(f"  fixtures sem par registrados em {apif.UNMATCHED_LOG}")
+
+
 def cmd_model(con, cfg, args):
     from . import model, scoreline
     model.run_backtest(con, args.competition, test_seasons=args.test_seasons,
@@ -259,6 +281,8 @@ def main(argv=None):
     s.add_argument("--top", type=int, default=20)
     s = sub.add_parser("odds"); s.add_argument("competition"); s.add_argument("--csv")
     s = sub.add_parser("fdorg", help="jogos via football-data.org (chave no .env)")
+    s.add_argument("competition"); s.add_argument("--seasons", nargs="*")
+    s = sub.add_parser("apif", help="stats/escalações/técnicos via API-Football (chave no .env)")
     s.add_argument("competition"); s.add_argument("--seasons", nargs="*")
     s = sub.add_parser("model"); s.add_argument("competition")
     s.add_argument("--source", default=None,

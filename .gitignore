@@ -10,3 +10,6 @@ data/publico*.duckdb
 tools/
 downloaded_files/
 data/transfermarkt/
+logs/
+*.egg-info/
+.vscode/

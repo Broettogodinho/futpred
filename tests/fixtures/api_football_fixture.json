@@ -1,0 +1,145 @@
+{
+  "fixture": {
+    "id": 1180727,
+    "date": "2024-12-08T19:00:00+00:00",
+    "status": {"short": "FT"}
+  },
+  "league": {"id": 71, "name": "Serie A", "season": 2024},
+  "teams": {
+    "home": {"id": 118, "name": "Bahia"},
+    "away": {"id": 144, "name": "Atletico Goianiense"}
+  },
+  "goals": {"home": 2, "away": 0},
+  "lineups": [
+    {
+      "team": {"id": 118, "name": "Bahia"},
+      "formation": "4-3-1-2",
+      "coach": {"id": 501, "name": "Rogerio Ceni"}
+    },
+    {
+      "team": {"id": 144, "name": "Atletico Goianiense"},
+      "formation": "4-2-3-1",
+      "coach": {"id": 502, "name": "Anderson Gomes"}
+    }
+  ],
+  "statistics": [
+    {
+      "team": {"id": 118, "name": "Bahia"},
+      "statistics": [
+        {"type": "Shots on Goal", "value": 5},
+        {"type": "Shots off Goal", "value": 6},
+        {"type": "Total Shots", "value": 17},
+        {"type": "Blocked Shots", "value": 6},
+        {"type": "Shots insidebox", "value": 13},
+        {"type": "Shots outsidebox", "value": 4},
+        {"type": "Fouls", "value": 15},
+        {"type": "Corner Kicks", "value": 4},
+        {"type": "Offsides", "value": 2},
+        {"type": "Ball Possession", "value": "48%"},
+        {"type": "Yellow Cards", "value": 3},
+        {"type": "Red Cards", "value": null},
+        {"type": "Goalkeeper Saves", "value": 2},
+        {"type": "Total passes", "value": 312},
+        {"type": "Passes accurate", "value": 248},
+        {"type": "Passes %", "value": "79%"},
+        {"type": "expected_goals", "value": "2.98"}
+      ]
+    },
+    {
+      "team": {"id": 144, "name": "Atletico Goianiense"},
+      "statistics": [
+        {"type": "Shots on Goal", "value": 2},
+        {"type": "Total Shots", "value": 8},
+        {"type": "Blocked Shots", "value": 1},
+        {"type": "Shots insidebox", "value": 5},
+        {"type": "Shots outsidebox", "value": 3},
+        {"type": "Fouls", "value": 12},
+        {"type": "Corner Kicks", "value": 3},
+        {"type": "Offsides", "value": 1},
+        {"type": "Ball Possession", "value": "52%"},
+        {"type": "Yellow Cards", "value": 2},
+        {"type": "Red Cards", "value": 0},
+        {"type": "Goalkeeper Saves", "value": 3},
+        {"type": "Total passes", "value": 340},
+        {"type": "Passes accurate", "value": 270},
+        {"type": "expected_goals", "value": "0.65"}
+      ]
+    }
+  ],
+  "players": [
+    {
+      "team": {"id": 118, "name": "Bahia"},
+      "players": [
+        {
+          "player": {"id": 1001, "name": "Gilberto"},
+          "statistics": [
+            {
+              "games": {"minutes": 90, "position": "D", "rating": "7.7", "substitute": false},
+              "shots": {"total": 3, "on": 1},
+              "goals": {"total": 1, "conceded": 0, "assists": 1, "saves": null},
+              "passes": {"total": 35, "key": 2, "accuracy": "31"},
+              "tackles": {"total": 4, "blocks": 1, "interceptions": 2},
+              "dribbles": {"attempts": 2, "success": 1, "past": 1},
+              "fouls": {"drawn": 3, "committed": 1},
+              "cards": {"yellow": 0, "red": 0},
+              "penalty": {"scored": 1, "missed": 0}
+            }
+          ]
+        },
+        {
+          "player": {"id": 1002, "name": "Danilo Fernandes"},
+          "statistics": [
+            {
+              "games": {"minutes": 90, "position": "G", "rating": "7.3", "substitute": false},
+              "shots": {"total": null, "on": null},
+              "goals": {"total": null, "conceded": 0, "assists": 0, "saves": 2},
+              "passes": {"total": 20, "key": null, "accuracy": "15"},
+              "tackles": {"total": null, "blocks": null, "interceptions": null},
+              "dribbles": {"attempts": null, "success": null, "past": null},
+              "fouls": {"drawn": 2, "committed": null},
+              "cards": {"yellow": 0, "red": 0},
+              "penalty": {"scored": 0, "missed": 0}
+            }
+          ]
+        },
+        {
+          "player": {"id": 1003, "name": "Reserva Nao Entrou"},
+          "statistics": [
+            {
+              "games": {"minutes": null, "position": "M", "rating": null, "substitute": true},
+              "shots": {"total": null, "on": null},
+              "goals": {"total": null, "conceded": null, "assists": null, "saves": null},
+              "passes": {"total": null, "key": null, "accuracy": null},
+              "tackles": {"total": null, "blocks": null, "interceptions": null},
+              "dribbles": {"attempts": null, "success": null, "past": null},
+              "fouls": {"drawn": null, "committed": null},
+              "cards": {"yellow": 0, "red": 0},
+              "penalty": {"scored": 0, "missed": 0}
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "team": {"id": 144, "name": "Atletico Goianiense"},
+      "players": [
+        {
+          "player": {"id": 2001, "name": "Ronaldo"},
+          "statistics": [
+            {
+              "games": {"minutes": 90, "position": "G", "rating": "6.5", "substitute": false},
+              "shots": {"total": null, "on": null},
+              "goals": {"total": null, "conceded": 2, "assists": 0, "saves": 3},
+              "passes": {"total": 25, "key": 0, "accuracy": "18"},
+              "tackles": {"total": 1, "blocks": 0, "interceptions": 1},
+              "dribbles": {"attempts": null, "success": null, "past": null},
+              "fouls": {"drawn": null, "committed": null},
+              "cards": {"yellow": 1, "red": 0},
+              "penalty": {"scored": 0, "missed": 1}
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
