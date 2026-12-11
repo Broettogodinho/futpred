@@ -8,13 +8,13 @@ export async function generateStaticParams() {
   return [...teams.keys()].map((id) => ({ id: toSlug(id) }));
 }
 
-export async function generateMetadata({ params }: PageProps<"/time/[id]">): Promise<Metadata> {
+export async function generateMetadata({ params }: PageProps<"/futpred/time/[id]">): Promise<Metadata> {
   const { id } = await params;
   const teams = await getTeams();
   return { title: teams.get(fromSlug(id)) ?? "Time" };
 }
 
-export default async function Time({ params }: PageProps<"/time/[id]">) {
+export default async function Time({ params }: PageProps<"/futpred/time/[id]">) {
   const { id: slug } = await params;
   const id = fromSlug(slug);
   const [teams, all, titles, curve] = await Promise.all([getTeams(), getAllStandings(), getTitles(), getCurve(id)]);
@@ -66,7 +66,7 @@ export default async function Time({ params }: PageProps<"/time/[id]">) {
             {mine.map((r) => (
               <tr key={r.season_label} className="border-t border-slate-200">
                 <td className="py-2">
-                  <Link href={`/temporadas/${r.season_label}`} className="hover:underline">{r.season_label}</Link>
+                  <Link href={`/futpred/temporadas/${r.season_label}`} className="hover:underline">{r.season_label}</Link>
                 </td>
                 <td className="py-2 text-right font-bold">{pos.get(`${r.season_label}|${id}`)}º</td>
                 <td className="py-2 text-right">{r.pts}</td>

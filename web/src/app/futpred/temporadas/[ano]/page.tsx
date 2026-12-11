@@ -7,12 +7,12 @@ export async function generateStaticParams() {
   return (await getSeasons()).map((ano) => ({ ano }));
 }
 
-export async function generateMetadata({ params }: PageProps<"/temporadas/[ano]">): Promise<Metadata> {
+export async function generateMetadata({ params }: PageProps<"/futpred/temporadas/[ano]">): Promise<Metadata> {
   const { ano } = await params;
   return { title: `Brasileirão ${ano}` };
 }
 
-export default async function Temporada({ params }: PageProps<"/temporadas/[ano]">) {
+export default async function Temporada({ params }: PageProps<"/futpred/temporadas/[ano]">) {
   const { ano } = await params;
   const [rows, teams] = await Promise.all([getStandings(ano), getTeams()]);
   if (rows.length === 0) notFound();

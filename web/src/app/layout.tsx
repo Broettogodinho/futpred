@@ -7,25 +7,25 @@ const geistSans = Geist({ variable: "--font-geist-sans", subsets: ["latin"] });
 const geistMono = Geist_Mono({ variable: "--font-geist-mono", subsets: ["latin"] });
 
 export const metadata: Metadata = {
-  title: { default: "futpred — análise de futebol", template: "%s · futpred" },
-  description: "Classificações, desempenho de times e um modelo de previsão do Brasileirão, com dados desde 2016.",
+  title: { default: "BBG Solutions — dados e tecnologia", template: "%s · BBG Solutions" },
+  description: "Soluções em dados e tecnologia: análise, modelos preditivos, dashboards e produtos digitais.",
 };
 
 const NAV = [
-  { href: "/", label: "Início" },
-  { href: "/temporadas", label: "Temporadas" },
-  { href: "/previsoes", label: "Modelo" },
-  { href: "/sobre", label: "Sobre" },
+  { href: "/#sobre", label: "Sobre" },
+  { href: "/#servicos", label: "Serviços" },
+  { href: "/#projetos", label: "Projetos" },
+  { href: "/futpred", label: "futpred" },
 ];
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="pt-BR" className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}>
+    <html lang="pt-BR" className={`${geistSans.variable} ${geistMono.variable} h-full scroll-smooth antialiased`}>
       <body className="flex min-h-full flex-col bg-slate-50 text-slate-900">
-        <header className="bg-slate-900 text-white">
-          <nav className="mx-auto flex max-w-5xl items-center gap-6 px-4 py-3">
+        <header className="bg-slate-950 text-white">
+          <nav className="mx-auto flex max-w-5xl items-center justify-between gap-6 px-4 py-3">
             <Link href="/" className="text-lg font-extrabold tracking-tight">
-              fut<span className="text-amber-400">pred</span>
+              BBG<span className="text-amber-400"> Solutions</span>
             </Link>
             <div className="flex gap-4 text-sm text-slate-300">
               {NAV.map((n) => (
@@ -34,9 +34,9 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
             </div>
           </nav>
         </header>
-        <main className="mx-auto w-full max-w-5xl flex-1 px-4 py-8">{children}</main>
+        <div className="flex-1">{children}</div>
         <footer className="border-t border-slate-200 py-6 text-center text-xs text-slate-500">
-          futpred · projeto pessoal de análise de dados · só análises derivadas são publicadas
+          © 2026 BBG Solutions · bbgsolutions.com.br
         </footer>
       </body>
     </html>

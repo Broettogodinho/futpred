@@ -28,7 +28,7 @@ export function Standings({ rows, teams }: { rows: StandingRow[]; teams: Map<str
                 <span className={`inline-block w-7 rounded-md text-center text-xs font-bold ${zone(i)}`}>{i + 1}</span>
               </td>
               <td className="py-2 font-semibold">
-                <Link href={`/time/${toSlug(r.team_id)}`} className="hover:underline">
+                <Link href={`/futpred/time/${toSlug(r.team_id)}`} className="hover:underline">
                   {teams.get(r.team_id) ?? r.team_id}
                 </Link>
               </td>

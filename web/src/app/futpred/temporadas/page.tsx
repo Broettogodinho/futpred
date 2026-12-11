@@ -13,7 +13,7 @@ export default async function Temporadas() {
       <ul className="grid gap-3 sm:grid-cols-3">
         {seasons.map((s) => (
           <li key={s}>
-            <Link href={`/temporadas/${s}`}
+            <Link href={`/futpred/temporadas/${s}`}
                   className="block rounded-xl bg-white p-4 shadow-sm hover:ring-2 hover:ring-indigo-600">
               <p className="text-2xl font-extrabold">{s}</p>
               <p className="text-sm text-slate-500">Campeão: {teams.get(champ.get(s) ?? "") ?? "—"}</p>
