@@ -16,6 +16,10 @@ def connect(path: str | Path | None = None) -> duckdb.DuckDBPyConnection:
         path.parent.mkdir(parents=True, exist_ok=True)
     con = duckdb.connect(str(path))
     con.execute((_HERE / "schema.sql").read_text(encoding="utf-8"))
+    # gold só tem tabelas finais; views antigas que moravam lá agora são silver
+    for (name,) in con.execute("""SELECT table_name FROM information_schema.tables
+                                  WHERE table_schema = 'gold' AND table_type = 'VIEW'""").fetchall():
+        con.execute(f'DROP VIEW gold."{name}"')
     con.execute((_HERE / "views.sql").read_text(encoding="utf-8"))
     con.execute((_HERE / "style.sql").read_text(encoding="utf-8"))
     return con

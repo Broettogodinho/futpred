@@ -68,7 +68,7 @@ MAX_SUBS = 3
 
 # Técnico: bônus quando o time real joga no estilo escolhido (classificação do futpred).
 COACH_STYLE_BONUS = 2.0
-STYLE_MATCH = {  # estilo do fantasy -> (coluna em gold.team_match_style, rótulos que contam)
+STYLE_MATCH = {  # estilo do fantasy -> (coluna em silver.team_match_style, rótulos que contam)
     "Pressão alta":  ("defesa", {"Agressivo", "Alto"}),
     "Posse de bola": ("construcao", {"Passe curto"}),
     "Contra-ataque": ("construcao", {"Contra-ataque"}),

@@ -91,7 +91,7 @@ def build_dataset(con, competition_key: str, source: str | None = None) -> pd.Da
     tm = con.execute("""
         SELECT t.match_id, t.team_id, t.kickoff_utc, t.gols_pro, t.gols_contra,
                t.shots_on_target, t.shots_on_target_conc, t.big_chances, t.big_chances_conc
-        FROM gold.team_match t JOIN silver.match m USING (match_id)
+        FROM silver.team_match t JOIN silver.match m USING (match_id)
         JOIN tmp_src s ON s.season_label = m.season_label AND s.source = m.source
         WHERE t.competition_key = ?""", [competition_key]).df()
     con.unregister("tmp_src")

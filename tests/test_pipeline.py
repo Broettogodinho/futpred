@@ -60,17 +60,17 @@ def test_ingest_and_gold_views(con):
     ingest_event(con, FakeClient(), FIX["event"], COMP, "2024")
     periods = con.execute("SELECT DISTINCT period FROM silver.team_match_stats ORDER BY 1").fetchall()
     assert periods == [("1ST",), ("ALL",)]
-    ts = con.execute("SELECT * FROM gold.team_season WHERE team_id='sofa:1963'").df().iloc[0]
+    ts = con.execute("SELECT * FROM silver.team_season WHERE team_id='sofa:1963'").df().iloc[0]
     assert ts.gols_marcados == 2 and ts.gols_sofridos == 1
     assert ts.chutes_concedidos == 8 and ts.escanteios_contra == 3
     assert ts.impedimentos_cometidos == 2 and ts.impedimentos_provocados == 4
     assert ts.penaltis_a_favor == 1 and ts.penaltis_contra == 1
-    ps = con.execute("SELECT * FROM gold.player_season WHERE player_id='sofa:20'").df().iloc[0]
+    ps = con.execute("SELECT * FROM silver.player_season WHERE player_id='sofa:20'").df().iloc[0]
     assert ps.passes_errados == 6 and ps.erros_defensivos == 1 and ps.passes_para_gol == 1
-    ab = con.execute("SELECT * FROM gold.player_absences WHERE player_id='sofa:12'").df().iloc[0]
+    ab = con.execute("SELECT * FROM silver.player_absences WHERE player_id='sofa:12'").df().iloc[0]
     assert ab.jogos_perdidos_lesao == 1
     # reserva que não entrou não conta como jogo
-    assert con.execute("SELECT count(*) FROM gold.player_season WHERE player_id='sofa:11'"
+    assert con.execute("SELECT count(*) FROM silver.player_season WHERE player_id='sofa:11'"
                        ).fetchone()[0] == 0
 
 

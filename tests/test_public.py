@@ -5,7 +5,7 @@ from pathlib import Path
 import duckdb
 import pytest
 
-from futpred import demo, export
+from futpred import demo, export, gold
 
 APP_DIR = Path(__file__).parents[1] / "app"
 
@@ -50,7 +50,7 @@ def test_percentiles_are_0_100_and_min_minutes(pub):
     con = duckdb.connect(str(pub), read_only=True)
     lo, hi, mins = con.execute(
         'SELECT min("Desarmes"), max("Desarmes"), min(minutos) FROM player_percentiles').fetchone()
-    assert 0 <= lo and hi <= 100 and mins >= export.MIN_MINUTES
+    assert 0 <= lo and hi <= 100 and mins >= gold.MIN_MINUTES
 
 
 def test_answers_consistent_with_standings(pub):

@@ -28,7 +28,7 @@ WHERE r.source = 'football-data.org' AND r.status_code = 200
 
 -- Gold: agregados por temporada (o que o site mostra)
 
-CREATE OR REPLACE VIEW gold.player_season AS
+CREATE OR REPLACE VIEW silver.player_season AS
 SELECT
     p.player_id, p.name, m.competition_key, m.season_label, s.team_id,
     COUNT(*)                                        AS jogos,
@@ -58,7 +58,7 @@ JOIN silver.player p USING (player_id)
 WHERE s.minutes > 0
 GROUP BY ALL;
 
-CREATE OR REPLACE VIEW gold.player_absences AS
+CREATE OR REPLACE VIEW silver.player_absences AS
 SELECT a.player_id, m.competition_key, m.season_label,
        COUNT(*) FILTER (WHERE a.reason = 'injury')     AS jogos_perdidos_lesao,
        COUNT(*) FILTER (WHERE a.reason = 'suspension') AS jogos_perdidos_suspensao,
@@ -67,7 +67,7 @@ FROM silver.match_absence a JOIN silver.match m USING (match_id)
 GROUP BY ALL;
 
 -- Linha "time x jogo x período" com estatísticas a favor E contra
-CREATE OR REPLACE VIEW gold.team_match_period AS
+CREATE OR REPLACE VIEW silver.team_match_period AS
 -- Parte dos JOGOS (todo jogo com placar tem linha 'ALL', mesmo sem estatísticas,
 -- ex.: fontes só de resultado); estatísticas entram por LEFT JOIN quando existem.
 -- Linhas '1ST'/'2ND' só aparecem para jogos com estatísticas por tempo.
@@ -113,10 +113,10 @@ LEFT JOIN silver.team_match_stats o
 WHERE m.period = 'ALL' OR t.match_id IS NOT NULL;
 
 -- Jogo inteiro (o que a maioria das análises usa)
-CREATE OR REPLACE VIEW gold.team_match AS
-SELECT * EXCLUDE (period) FROM gold.team_match_period WHERE period = 'ALL';
+CREATE OR REPLACE VIEW silver.team_match AS
+SELECT * EXCLUDE (period) FROM silver.team_match_period WHERE period = 'ALL';
 
-CREATE OR REPLACE VIEW gold.team_season AS
+CREATE OR REPLACE VIEW silver.team_season AS
 SELECT
     team_id, competition_key, season_label,
     COUNT(*)                                   AS jogos,
@@ -148,5 +148,5 @@ SELECT
     SUM(crosses)::DOUBLE / NULLIF(COUNT(*), 0)                 AS cruzamentos_por_jogo,
     SUM(passes_opp)::DOUBLE / NULLIF(SUM(tackles + interceptions + fouls), 0)
                                                                AS ppda_aprox
-FROM gold.team_match
+FROM silver.team_match
 GROUP BY ALL;

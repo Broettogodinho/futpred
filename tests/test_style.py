@@ -17,7 +17,7 @@ def test_formation_manager_transfer(con):
     m = con.execute("SELECT home_formation, away_manager_id, winner_code FROM silver.match").fetchone()
     assert m == ("4-3-3", "sofa:795", 1)
     db.upsert(con, "silver.player_transfer", P.parse_transfers(20, FIX["transfers"]))
-    loan = con.execute("SELECT emprestado, clube_dono, clube_atual FROM gold.player_loan_status"
+    loan = con.execute("SELECT emprestado, clube_dono, clube_atual FROM silver.player_loan_status"
                        ).fetchone()
     assert loan == (True, "Palmeiras", "Flamengo")
 
@@ -80,7 +80,7 @@ def _styled_league(con, seed=1):
 
 def test_closed_teams_detected_and_questions(con):
     _styled_league(con)
-    prof = con.execute("""SELECT t.name, s.fechado, s.defesa FROM gold.team_season_style s
+    prof = con.execute("""SELECT t.name, s.fechado, s.defesa FROM silver.team_season_style s
                           JOIN silver.team t USING (team_id) WHERE season_label='2024'""").df()
     fechados = set(prof[prof.fechado].name)
     assert fechados == {"Retranca", "Ferrolho"}
@@ -127,5 +127,5 @@ def test_titles_league_playoff_uses_final(con):
         db.upsert(con, "silver.team_match_stats", [
             {"match_id": f"sofa:{500 + gid}", "team_id": f"sofa:{t}", "is_home": t == h, "period": "ALL"}
             for t in (h, a)])
-    tit = con.execute("SELECT team_id, criterio FROM gold.titles WHERE competition_key='COL'").fetchall()
+    tit = con.execute("SELECT team_id, criterio FROM silver.titles WHERE competition_key='COL'").fetchall()
     assert tit == [("sofa:2", "final")]

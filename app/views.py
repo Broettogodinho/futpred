@@ -104,13 +104,13 @@ def page_overview():
                           count(*) FILTER (WHERE gols_pro = gols_contra) E,
                           count(*) FILTER (WHERE gols_pro < gols_contra) D,
                           sum(gols_pro) GP, sum(gols_contra) GC, sum(gols_pro - gols_contra) SG
-                   FROM gold.team_match_metrics m JOIN silver.team t USING (team_id)
+                   FROM silver.team_match_metrics m JOIN silver.team t USING (team_id)
                    WHERE period='ALL' AND competition_key=? AND season_label=? AND NOT is_knockout
                    GROUP BY ALL ORDER BY Pts DESC, SG DESC, GP DESC""", (comp, season))
         res = q("""SELECT t.name AS Time, kickoff_utc,
                           CASE WHEN gols_pro > gols_contra THEN 'V'
                                WHEN gols_pro = gols_contra THEN 'E' ELSE 'D' END AS r
-                   FROM gold.team_match_metrics m JOIN silver.team t USING (team_id)
+                   FROM silver.team_match_metrics m JOIN silver.team t USING (team_id)
                    WHERE period='ALL' AND competition_key=? AND season_label=? AND NOT is_knockout
                    ORDER BY kickoff_utc""", (comp, season))
         form = {k: g.r.tolist()[-5:] for k, g in res.groupby("Time")}
@@ -125,7 +125,7 @@ def page_overview():
         st.subheader("Campeões")
         st.dataframe(q("""SELECT g.season_label AS Temporada, t.name AS Campeão,
                                  CASE WHEN g.temporada_encerrada THEN '' ELSE 'em andamento' END AS Obs
-                          FROM gold.titles g JOIN silver.team t USING (team_id)
+                          FROM silver.titles g JOIN silver.team t USING (team_id)
                           WHERE competition_key=? ORDER BY 1 DESC""", (comp,)),
                      width="stretch", hide_index=True)
 
@@ -154,14 +154,14 @@ def page_team():
         return
     c1, c2 = st.columns(2)
     season = c1.selectbox("Temporada", seasons(comp), key="team_season")
-    teams = q("""SELECT DISTINCT t.team_id, t.name FROM gold.team_season s JOIN silver.team t USING (team_id)
+    teams = q("""SELECT DISTINCT t.team_id, t.name FROM silver.team_season s JOIN silver.team t USING (team_id)
                  WHERE competition_key=? AND season_label=? ORDER BY 2""", (comp, season))
     names = dict(zip(teams.team_id, teams.name))
     tid = c2.selectbox("Time", list(names), format_func=names.get)
 
-    ts = q("SELECT * FROM gold.team_season WHERE team_id=? AND competition_key=? AND season_label=?",
+    ts = q("SELECT * FROM silver.team_season WHERE team_id=? AND competition_key=? AND season_label=?",
            (tid, comp, season))
-    sty = q("""SELECT * FROM gold.team_season_style WHERE competition_key=? AND season_label=?""",
+    sty = q("""SELECT * FROM silver.team_season_style WHERE competition_key=? AND season_label=?""",
             (comp, season))
     if ts.empty:
         st.warning("Sem dados para essa combinação.")
@@ -196,7 +196,7 @@ def page_team():
             st.plotly_chart(radar(me, sty), width="stretch")
     with right:
         st.subheader("Pontos acumulados")
-        pts = q("""SELECT kickoff_utc::DATE AS data, pontos, is_home FROM gold.team_match_metrics
+        pts = q("""SELECT kickoff_utc::DATE AS data, pontos, is_home FROM silver.team_match_metrics
                    WHERE period='ALL' AND team_id=? AND competition_key=? AND season_label=?
                    ORDER BY kickoff_utc""", (tid, comp, season))
         pts["acumulado"] = pts.pontos.cumsum()
@@ -221,8 +221,8 @@ def page_team():
                         ps.passes_para_gol AS Assist, ps.passes_chave AS "P. chave",
                         round(ps.nota_media, 2) AS Nota,
                         CASE WHEN l.emprestado AND l.to_team_id = ps.team_id THEN 'emprestado por ' || l.clube_dono END AS Situação
-                 FROM gold.player_season ps JOIN silver.player p USING (player_id)
-                 LEFT JOIN gold.player_loan_status l USING (player_id)
+                 FROM silver.player_season ps JOIN silver.player p USING (player_id)
+                 LEFT JOIN silver.player_loan_status l USING (player_id)
                  WHERE ps.team_id=? AND ps.competition_key=? AND ps.season_label=?
                  ORDER BY Min DESC""", (tid, comp, season))
     if squad.empty:
@@ -231,7 +231,7 @@ def page_team():
         st.dataframe(squad.drop(columns="player_id"), hide_index=True, width="stretch")
 
     lent = q("""SELECT name AS Atleta, clube_atual AS "Emprestado para", desde AS Desde
-                FROM gold.player_loan_status WHERE emprestado AND from_team_id = ?""", (tid,))
+                FROM silver.player_loan_status WHERE emprestado AND from_team_id = ?""", (tid,))
     if not lent.empty:
         st.subheader("Cedidos por empréstimo")
         st.dataframe(lent, hide_index=True, width="stretch")
@@ -254,7 +254,7 @@ def page_player():
     snap = q("""SELECT s.*, t.name AS clube FROM silver.player_snapshot s
                 LEFT JOIN silver.team t USING (team_id) WHERE player_id=?
                 ORDER BY snapshot_date DESC LIMIT 1""", (pid,))
-    loan = q("SELECT * FROM gold.player_loan_status WHERE player_id=?", (pid,))
+    loan = q("SELECT * FROM silver.player_loan_status WHERE player_id=?", (pid,))
 
     st.header(p["name"])
     c = st.columns(6)
@@ -283,7 +283,7 @@ def page_player():
                      faltas_cometidas "Faltas com.", faltas_sofridas "Faltas sof.",
                      cartoes_amarelos CA, cartoes_vermelhos CV, erros_defensivos "Erros def.",
                      round(nota_media, 2) Nota
-              FROM gold.player_season ps JOIN silver.team t USING (team_id)
+              FROM silver.player_season ps JOIN silver.team t USING (team_id)
               WHERE player_id=? ORDER BY 1 DESC""", (pid,))
     st.dataframe(ps, hide_index=True, width="stretch")
 
@@ -292,7 +292,7 @@ def page_player():
         st.subheader("Jogos perdidos")
         st.dataframe(q("""SELECT season_label Temporada, jogos_perdidos_lesao "Lesão",
                                  jogos_perdidos_suspensao "Suspensão"
-                          FROM gold.player_absences WHERE player_id=? ORDER BY 1 DESC""", (pid,)),
+                          FROM silver.player_absences WHERE player_id=? ORDER BY 1 DESC""", (pid,)),
                      hide_index=True, width="stretch")
     with c2:
         st.subheader("Transferências")
@@ -309,13 +309,13 @@ def page_player():
 
 def page_coach():
     style.hero("Técnico", "Como os times dele jogam e rendem")
-    coaches = q("SELECT manager_id, tecnico, jogos FROM gold.coach_profile ORDER BY tecnico")
+    coaches = q("SELECT manager_id, tecnico, jogos FROM silver.coach_profile ORDER BY tecnico")
     if coaches.empty:
         st.warning("Nenhum técnico na base ainda (rode `pipeline managers`).")
         return
     labels = dict(zip(coaches.manager_id, coaches.tecnico))
     mid = st.selectbox("Técnico", list(labels), format_func=labels.get)
-    r = q("SELECT * FROM gold.coach_profile WHERE manager_id=?", (mid,)).iloc[0]
+    r = q("SELECT * FROM silver.coach_profile WHERE manager_id=?", (mid,)).iloc[0]
     c = st.columns(5)
     c[0].metric("Jogos", int(r.jogos))
     c[1].metric("Clubes", int(r.clubes))
@@ -330,7 +330,7 @@ def page_coach():
                              round(100*avg(pontos)/3) "Aprov. %", mode(formacao) Formação,
                              mode(construcao) Construção, mode(defesa) Defesa,
                              round(avg(possession_pct),1) Posse
-                      FROM gold.team_match_style s JOIN silver.team t USING (team_id)
+                      FROM silver.team_match_style s JOIN silver.team t USING (team_id)
                       WHERE manager_id=? AND period='ALL' GROUP BY ALL ORDER BY 2 DESC""", (mid,)),
                  hide_index=True, width="stretch")
 
@@ -340,7 +340,7 @@ def page_ask():
     comp = pick_competition("ask_comp")
     if not comp:
         return
-    teams = q("""SELECT DISTINCT t.name FROM gold.team_season s JOIN silver.team t USING (team_id)
+    teams = q("""SELECT DISTINCT t.name FROM silver.team_season s JOIN silver.team t USING (team_id)
                  WHERE competition_key=? ORDER BY 1""", (comp,)).name.tolist()
     c = st.columns([2, 1, 2])
     team = c[0].selectbox("Time", teams)

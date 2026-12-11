@@ -62,7 +62,7 @@ def scout_points(df: pd.DataFrame) -> pd.DataFrame:
 def coach_points(con, competition_key=None, season=None) -> pd.DataFrame:
     sql = """SELECT m.match_id, m.round_label, m.season_label, m.competition_key,
                     t.team_id, t.manager_id, t.gols_pro, t.gols_contra
-             FROM gold.team_match t JOIN silver.match m USING (match_id)
+             FROM silver.team_match t JOIN silver.match m USING (match_id)
              WHERE m.status = 'finished'"""
     params = []
     if competition_key:

@@ -23,7 +23,11 @@ Perguntas-alvo: "contra times fechados, na liga, em casa, como o Corinthians ren
   percentil na mesma competição/temporada: construção, defesa/PPDA, largura; "fechado" = bloco baixo + posse < 47%).
 - `sources/sofascore.py`, `parse_sofascore.py`, `sources/footballdata.py` — coleta e parsing.
 - `pipeline.py` — CLI: `discover`, `ingest`, `players`, `managers`, `odds`, `model`, `pergunta`, `fantasy`, `status`.
-- `model.py` (Elo + forma, logística multinomial, backtest log loss/Brier), `analysis.py` (perguntas), `export.py`.
+- `model.py` (Elo + forma, logística multinomial, backtest log loss/Brier), `scoreline.py` (placar Dixon-Coles),
+  `analysis.py` (perguntas).
+- Camadas: bronze = cru; **silver = conformado** (1 jogo real = 1 linha, views intermediárias em `silver.*`);
+  **gold = tabelas finais prontas para o site** (`python -m futpred.gold`, barra jogo duplicado);
+  `export.py` só copia a lista `PUBLIC` do gold → `publish.py` envia ao Supabase.
 - `demo.py` — base fictícia para testes (`python -m futpred.demo`).
 - `app/` — site privado (`streamlit_app.py`) e público (`public_app.py`).
 - `src/futpred/fantasy/` — `rules.py` (**fonte única dos valores do jogo**), `scoring.py`, `projection.py`, `pricing.py`.

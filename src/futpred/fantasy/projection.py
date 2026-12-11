@@ -31,7 +31,7 @@ def _prev_season(label: str) -> str:
 
 
 def _team_goal_rates(con, competition_key, cutoff, n=10) -> pd.DataFrame:
-    tm = con.execute("""SELECT team_id, kickoff_utc, gols_pro, gols_contra FROM gold.team_match
+    tm = con.execute("""SELECT team_id, kickoff_utc, gols_pro, gols_contra FROM silver.team_match
                         WHERE competition_key = ? AND kickoff_utc < ? ORDER BY kickoff_utc""",
                      [competition_key, cutoff]).df()
     league = (tm.gols_pro.mean() if len(tm) else 1.3)
@@ -45,7 +45,7 @@ def _team_goal_rates(con, competition_key, cutoff, n=10) -> pd.DataFrame:
 
 
 def _opponent_labels(con, competition_key, season) -> dict[str, str]:
-    df = con.execute("""SELECT team_id, season_label, defesa FROM gold.team_season_style
+    df = con.execute("""SELECT team_id, season_label, defesa FROM silver.team_season_style
                         WHERE competition_key = ? AND season_label IN (?, ?)""",
                      [competition_key, season, _prev_season(season)]).df()
     df["cur"] = df.season_label == season

@@ -77,8 +77,8 @@ def vs_estilo(con, time, mando=None, competicao=None, temporadas=None, so_liga=T
                         defesa_adv, construcao_adv) AS perfil_adversario,
                {RESUMO}
         FROM (SELECT s.*, o.fechado, o.defesa AS defesa_adv, o.construcao AS construcao_adv
-              FROM gold.team_match_style s
-              JOIN gold.team_season_style o
+              FROM silver.team_match_style s
+              JOIN silver.team_season_style o
                 ON o.team_id = s.opponent_id AND o.competition_key = s.competition_key
                AND o.season_label = s.season_label
               WHERE {where}) s
@@ -102,8 +102,8 @@ def jogos_vs_estilo(con, time, mando=None, competicao=None, temporadas=None, so_
         SELECT s.kickoff_utc::DATE AS data, s.season_label, ta.name AS adversario,
                s.gols_pro, s.gols_contra, s.formacao, s.construcao, s.defesa, s.largura,
                s.possession_pct AS posse, s.expected_goals AS xg
-        FROM gold.team_match_style s
-        JOIN gold.team_season_style o
+        FROM silver.team_match_style s
+        JOIN silver.team_season_style o
           ON o.team_id = s.opponent_id AND o.competition_key = s.competition_key
          AND o.season_label = s.season_label
         JOIN silver.team ta ON ta.team_id = s.opponent_id
@@ -126,7 +126,7 @@ def estilos_que_funcionam(con, time, mando=None, competicao=None, temporadas=Non
                     ELSE 'Largura' END AS dimensao,
                coalesce(formacao, construcao, defesa, largura) AS estilo,
                {RESUMO}
-        FROM gold.team_match_style s
+        FROM silver.team_match_style s
         WHERE {where}
         GROUP BY GROUPING SETS ((formacao), (construcao), (defesa), (largura))
         HAVING count(*) >= {int(min_jogos)} AND estilo IS NOT NULL
@@ -141,7 +141,7 @@ def estilo_por_placar(con, time, mando=None, competicao=None, temporadas=None,
     return con.execute(f"""
         SELECT placar_intervalo, {RESUMO},
                mode(construcao) AS construcao_tipica_2t, mode(defesa) AS defesa_tipica_2t
-        FROM gold.team_match_style s
+        FROM silver.team_match_style s
         WHERE {where} AND placar_intervalo IS NOT NULL
         GROUP BY placar_intervalo ORDER BY placar_intervalo""", params).df()
 
@@ -151,7 +151,7 @@ def perfil_time(con, time, competicao=None) -> pd.DataFrame:
     q = """SELECT season_label, competition_key, jogos, formacao_mais_usada, construcao, defesa,
                   largura, fechado, round(posse,1) posse, round(ppda,2) ppda,
                   round(pontos_por_jogo,2) ppj
-           FROM gold.team_season_style WHERE team_id = ?"""
+           FROM silver.team_season_style WHERE team_id = ?"""
     params = [tid]
     if competicao:
         q += " AND competition_key = ?"; params.append(competicao)
@@ -159,13 +159,13 @@ def perfil_time(con, time, competicao=None) -> pd.DataFrame:
 
 
 def perfil_tecnico(con, nome) -> pd.DataFrame:
-    return con.execute("SELECT * FROM gold.coach_profile WHERE tecnico ILIKE ? ORDER BY jogos DESC",
+    return con.execute("SELECT * FROM silver.coach_profile WHERE tecnico ILIKE ? ORDER BY jogos DESC",
                        [f"%{nome}%"]).df()
 
 
 def emprestados(con, time=None) -> pd.DataFrame:
     """Atletas emprestados: ao time (chegaram) e pelo time (cedidos)."""
-    q = "SELECT * FROM gold.player_loan_status WHERE emprestado"
+    q = "SELECT * FROM silver.player_loan_status WHERE emprestado"
     params = []
     if time:
         tid = team_id(con, time)
@@ -176,7 +176,7 @@ def emprestados(con, time=None) -> pd.DataFrame:
 def titulos(con, time=None) -> pd.DataFrame:
     q = """SELECT g.competition_key, g.season_label, t.name AS campeao, g.criterio,
                   g.temporada_encerrada
-           FROM gold.titles g JOIN silver.team t USING (team_id)"""
+           FROM silver.titles g JOIN silver.team t USING (team_id)"""
     params = []
     if time:
         q += " WHERE g.team_id = ?"; params.append(team_id(con, time))

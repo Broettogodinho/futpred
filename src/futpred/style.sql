@@ -14,7 +14,7 @@
 --          baixo = pressiona muito; alto = espera atrás
 -- =====================================================================
 
-CREATE OR REPLACE VIEW gold.team_match_metrics AS
+CREATE OR REPLACE VIEW silver.team_match_metrics AS
 SELECT
     tm.*,
     CASE WHEN gols_pro > gols_contra THEN 3 WHEN gols_pro = gols_contra THEN 1 ELSE 0 END AS pontos,
@@ -24,7 +24,7 @@ SELECT
     CASE WHEN gols_pro_1t > gols_contra_1t THEN 'Vencendo'
          WHEN gols_pro_1t < gols_contra_1t THEN 'Perdendo'
          WHEN gols_pro_1t IS NOT NULL THEN 'Empatando' END        AS placar_intervalo
-FROM gold.team_match_period tm;
+FROM silver.team_match_period tm;
 
 -- macro para os rótulos (usada no nível jogo e no nível temporada)
 CREATE OR REPLACE MACRO rotulo_construcao(posse, pr_longa, pr_passes) AS
@@ -48,14 +48,14 @@ CREATE OR REPLACE MACRO rotulo_largura(pr_cruz) AS
          ELSE 'Misto' END;
 
 -- Estilo DENTRO de cada jogo
-CREATE OR REPLACE VIEW gold.team_match_style AS
+CREATE OR REPLACE VIEW silver.team_match_style AS
 WITH pr AS (
     SELECT *,
         percent_rank() OVER w_longa  AS pr_longa,
         percent_rank() OVER w_passes AS pr_passes,
         percent_rank() OVER w_ppda   AS pr_ppda,
         percent_rank() OVER w_cruz   AS pr_cruz
-    FROM gold.team_match_metrics
+    FROM silver.team_match_metrics
     WINDOW w_longa  AS (PARTITION BY competition_key, season_label, period ORDER BY pct_bola_longa),
            w_passes AS (PARTITION BY competition_key, season_label, period ORDER BY passes),
            w_ppda   AS (PARTITION BY competition_key, season_label, period ORDER BY ppda),
@@ -68,7 +68,7 @@ SELECT *,
 FROM pr;
 
 -- Estilo do time NA TEMPORADA (identidade; usado para classificar adversários)
-CREATE OR REPLACE VIEW gold.team_season_style AS
+CREATE OR REPLACE VIEW silver.team_season_style AS
 WITH agg AS (
     SELECT team_id, competition_key, season_label,
            count(*) AS jogos,
@@ -77,7 +77,7 @@ WITH agg AS (
            avg(crosses) AS cruzamentos, avg(shots_conc) AS chutes_concedidos,
            avg(shots) AS chutes, avg(pontos) AS pontos_por_jogo,
            mode(formacao) AS formacao_mais_usada
-    FROM gold.team_match_metrics WHERE period = 'ALL' GROUP BY ALL
+    FROM silver.team_match_metrics WHERE period = 'ALL' GROUP BY ALL
 ), pr AS (
     SELECT *,
         percent_rank() OVER (PARTITION BY competition_key, season_label ORDER BY pct_bola_longa) AS pr_longa,
@@ -96,7 +96,7 @@ SELECT *,
 FROM pr;
 
 -- Perfil do técnico = como jogaram os times que ele comandou (todos os clubes)
-CREATE OR REPLACE VIEW gold.coach_profile AS
+CREATE OR REPLACE VIEW silver.coach_profile AS
 SELECT
     s.manager_id, mg.name AS tecnico, mg.preferred_formation AS formacao_preferida_sofascore,
     count(*)                         AS jogos,
@@ -110,13 +110,13 @@ SELECT
     round(avg(s.pontos), 2)          AS pontos_por_jogo,
     round(avg(s.gols_pro), 2)        AS gols_pro_por_jogo,
     round(avg(s.gols_contra), 2)     AS gols_contra_por_jogo
-FROM gold.team_match_style s
+FROM silver.team_match_style s
 LEFT JOIN silver.manager mg USING (manager_id)
 WHERE s.manager_id IS NOT NULL AND s.period = 'ALL'
 GROUP BY ALL;
 
 -- Empréstimos: última movimentação de cada atleta
-CREATE OR REPLACE VIEW gold.player_loan_status AS
+CREATE OR REPLACE VIEW silver.player_loan_status AS
 WITH last AS (
     SELECT *, row_number() OVER (PARTITION BY player_id ORDER BY transfer_date DESC) AS rn
     FROM silver.player_transfer
@@ -132,11 +132,11 @@ WHERE rn = 1;
 -- Conquistas derivadas dos jogos
 --   format = 'league'           -> 1º colocado em pontos
 --   demais (league_playoff, state, cup, continental) -> vencedor da(s) partida(s) "Final"
-CREATE OR REPLACE VIEW gold.titles AS
+CREATE OR REPLACE VIEW silver.titles AS
 WITH league AS (           -- pontos corridos: 1º colocado
     SELECT t.competition_key, t.season_label, t.team_id,
            sum(t.pontos) AS pts, sum(t.gols_pro - t.gols_contra) AS saldo, sum(t.gols_pro) AS gp
-    FROM gold.team_match_metrics t
+    FROM silver.team_match_metrics t
     JOIN silver.competition c USING (competition_key)
     WHERE c.format = 'league' AND NOT t.is_knockout AND t.period = 'ALL'
     GROUP BY ALL
@@ -149,7 +149,7 @@ WITH league AS (           -- pontos corridos: 1º colocado
            sum(t.gols_pro - t.gols_contra) AS saldo_final,
            max_by(CASE WHEN (m.winner_code = 1 AND t.is_home) OR (m.winner_code = 2 AND NOT t.is_home)
                        THEN 1 ELSE 0 END, m.kickoff_utc) AS venceu_ultimo_jogo
-    FROM silver.match m JOIN gold.team_match t USING (match_id)
+    FROM silver.match m JOIN silver.team_match t USING (match_id)
     JOIN silver.competition c ON c.competition_key = m.competition_key
     WHERE m.is_knockout AND lower(m.round_label) = 'final' AND c.format <> 'league'
     GROUP BY ALL
