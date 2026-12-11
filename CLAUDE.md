@@ -22,6 +22,9 @@ Perguntas-alvo: "contra times fechados, na liga, em casa, como o Corinthians ren
 - `src/futpred/schema.sql`, `views.sql`, `style.sql` — tabelas silver e views gold (estilo tático por
   percentil na mesma competição/temporada: construção, defesa/PPDA, largura; "fechado" = bloco baixo + posse < 47%).
 - `sources/sofascore.py`, `parse_sofascore.py`, `sources/footballdata.py` — coleta e parsing.
+- `sources/transfermarkt.py` — dataset aberto transfermarkt-datasets (CC0, até 06/07/2026):
+  `python -m futpred.sources.transfermarkt` → valor de mercado, contrato, empresário e transferências
+  (`silver.player_snapshot`/`player_transfer`, atletas `tm:<id>`); clubes casados pelos jogos. Uso privado.
 - `pipeline.py` — CLI: `discover`, `ingest`, `players`, `managers`, `odds`, `model`, `pergunta`, `fantasy`, `status`.
 - `model.py` (Elo + forma, logística multinomial, backtest log loss/Brier), `scoreline.py` (placar Dixon-Coles),
   `analysis.py` (perguntas).

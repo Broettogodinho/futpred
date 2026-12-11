@@ -9,3 +9,4 @@ data/publico*.duckdb
 .env
 tools/
 downloaded_files/
+data/transfermarkt/
